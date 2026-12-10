@@ -125,8 +125,12 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
 
 <style>
 .breath{position:relative;width:min(74vw,250px);aspect-ratio:1;margin:16px auto 6px;display:grid;place-items:center}
-.breath i{position:absolute;inset:0;border-radius:50%;background:var(--viop);transform:scale(.55);transition:transform 4s ease-in-out}
-.breath i.in{transform:scale(1)}.breath i.out{transform:scale(.55);transition-duration:6s}
+.breath i{position:absolute;inset:0;border-radius:50%;background:var(--viop);transform:scale(.7);transition:transform 3s ease-in-out}
+.breath i.in{transform:scale(.5)}.breath i.out{transform:scale(1)}.breath i.tap{transform:scale(.85);transition-duration:.15s}
+.breath{cursor:default}.breath.tp{cursor:pointer}
+.bt small{display:block;font-weight:700;color:var(--mut);margin-bottom:4px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}.steps i{height:8px;border-radius:99px;background:var(--soft)}.steps i.sd{background:var(--vio)}.steps i.sc{background:var(--viop)}
+.proto ol{margin:8px 0 0;padding-left:20px;color:var(--mut);font-size:14px}.proto li{margin:4px 0}
 .bt{position:relative;text-align:center}.bt b{display:block;font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--vio)}.bt span{color:var(--mut)}
 .ctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}.ctl button{min-width:140px}
 .val{float:right;color:var(--vio)}
@@ -134,23 +138,27 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
 </style>
 <section data-v="seance"><div class="wrap">
   <div id="sTimer">
-    <label class="f">Taille du dilatateur</label><div class="chips" id="tSize"></div>
-    <label class="f">Durée visée</label><div class="chips" id="tDur"></div>
-    <div class="breath"><i id="b1"></i><div class="bt"><b id="tEl">00:00</b><span id="tPh">Respire calmement</span></div></div>
-    <div class="meter" style="background:var(--soft)"><i id="tPr" style="width:0"></i></div>
-    <div class="ctl"><button class="gv" id="tGo">Démarrer</button><button id="tEnd">Terminer et noter</button></div>
-    <p class="muted small" style="text-align:center">Inspire pendant que le cercle grandit, expire longuement quand il se referme. Tu peux arrêter à tout moment.</p>
+    <label class="f">Diamètre du dilatateur</label><div class="chips" id="tSize"></div>
+    <div class="steps" id="gSt"><i></i><i></i><i></i></div>
+    <div class="meter" style="background:var(--soft);margin-top:12px"><i id="tPr" style="width:0"></i></div>
+    <p class="muted small" id="tTm" style="text-align:center;margin:4px 0 0">Séance de 20 minutes</p>
+    <div class="breath" id="gC"><i id="b1"></i><div class="bt"><small id="gTop">3 séries</small><b id="tEl">Prête ?</b><span id="tPh">Couchée sur le dos, dilatateur en place</span></div></div>
+    <div class="ctl"><button class="gv" id="tGo">Démarrer</button><button id="gNext" hidden>Étape suivante</button></div>
+    <div class="ctl" style="margin-top:0"><button id="tEnd" style="background:none;color:var(--mut)">Terminer et noter</button><label class="sw" style="min-height:44px;gap:8px;font-size:14px">Son <input type="checkbox" id="gSnd" checked></label></div>
+    <div class="card proto"><details><summary>Rappel de l'exercice</summary><ol>
+      <li>Insère le plus petit dilatateur, couchée sur le dos, aussi profondément que possible.</li>
+      <li><b>1 minute :</b> l'expulser avec un mouvement interne (comme pour retenir une envie d'uriner, nombril vers la colonne), puis le mouvement inverse (comme pour pousser). Une dizaine de fois, en maintenant le dernier mouvement à la fin.</li>
+      <li><b>10 va-et-vient</b> sans sortir du vagin.</li>
+      <li>Répéter 1 + 2 trois fois de suite. Trois séances par semaine.</li></ol>
+      <p class="muted small">Selon la fiche remise par ta soignante. En cas de douleur, arrête et parles-en avec elle.</p></details></div>
   </div>
   <form id="sForm" class="card" hidden>
     <h3 id="fT">Noter la séance</h3>
-    <div class="row2"><div><label class="f" for="fD">Date</label><input type="date" id="fD" required></div><div><label class="f" for="fH">Heure</label><input type="time" id="fH"></div></div>
-    <label class="f">Taille</label><div class="chips" id="fS"></div>
-    <label class="f" for="fM">Durée (minutes)</label><input type="number" id="fM" min="0" max="120" inputmode="numeric">
-    <label class="f" for="fP">Douleur <span class="val" id="vP">0</span></label><input type="range" id="fP" min="0" max="10" step="1">
-    <label class="f" for="fA">Tension / appréhension <span class="val" id="vA">0</span></label><input type="range" id="fA" min="0" max="10" step="1">
-    <label class="f">Ressenti</label><div class="chips" id="fR"></div>
-    <label class="f">Étapes faites</label><div class="chips" id="fE"></div>
-    <label class="f" for="fN">Notes</label><textarea id="fN" rows="3" placeholder="Ce qui a aidé, ce qui était difficile…"></textarea>
+    <label class="f" for="fD">Date</label><input type="date" id="fD" required><input type="hidden" id="fH">
+    <label class="f" for="fA">Appréhension <span class="muted small">de 0 à 10</span> <span class="val" id="vA">0</span></label><input type="range" id="fA" min="0" max="10" step="1">
+    <label class="f">Diamètre du dilatateur</label><div class="chips" id="fS"></div>
+    <label class="f" for="fP">Gêne / irritation <span class="muted small">de 0 à 10</span> <span class="val" id="vP">0</span></label><input type="range" id="fP" min="0" max="10" step="1">
+    <label class="f" for="fN">Commentaires</label><textarea id="fN" rows="3" placeholder="Ce qui a aidé, ce qui était difficile…"></textarea>
     <div class="acts"><button type="button" id="fC">Annuler</button><button type="submit" class="gv">Enregistrer</button></div>
     <button type="button" id="fX" hidden style="width:100%;margin-top:10px;color:var(--red);background:none">Supprimer cette séance</button>
   </form>
@@ -161,6 +169,9 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
 .weeks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:92px;margin-top:10px}
 .weeks div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:12px;color:var(--mut)}
 .weeks i{display:block;background:var(--vio);border-radius:6px 6px 2px 2px;min-height:3px}.weeks .g{background:var(--viop)}
+.tb .r{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr) minmax(0,.9fr) minmax(0,.75fr) minmax(0,1.6fr);gap:6px;align-items:center;width:100%;min-height:48px;padding:6px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+.tb .r:focus-visible{outline:3px solid var(--vio)}.tb .h span{overflow-wrap:anywhere;hyphens:manual}.tb .h{font-size:11px;font-weight:800;color:var(--mut);text-transform:none;cursor:default;min-height:36px;border-top:0}
+.tb .n{font-weight:800;text-align:center}.tb .c{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hist{list-style:none;margin:0;padding:0}.hist li{border-top:1px solid var(--line)}
 .hist button{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;min-height:56px;padding:8px 0;cursor:pointer}
 .hist button:focus-visible{outline:3px solid var(--vio)}
@@ -171,11 +182,12 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
 <section data-v="progres"><div class="wrap">
   <div class="card"><div class="stats" id="pst"></div></div>
   <div class="card"><h3>Ressenti au fil des séances</h3>
-    <div class="key"><span style="color:var(--red)">━ Douleur</span><span style="color:var(--vio)">┅ Tension</span><span>Chiffre du bas : taille</span></div>
+    <div class="key"><span style="color:var(--red)">━ Gêne / irritation</span><span style="color:var(--vio)">┅ Appréhension</span><span>En bas : diamètre</span></div>
     <div class="fig"><svg id="ch"></svg></div></div>
   <div class="card"><h3>Séances par semaine</h3><div class="weeks" id="wks"></div><p class="muted small" id="wkg"></p></div>
   <div class="card" id="ins"></div>
-  <div class="card"><h3>Historique</h3><ul class="hist" id="hl"></ul></div>
+  <div class="card"><h3>Mes séances</h3><p class="muted small" style="margin:4px 0 8px">Comme sur la fiche : touche une ligne pour la modifier.</p><div class="tb" id="hl"></div>
+    <button class="big" id="bTab" style="background:var(--bg)">Copier le tableau</button><p class="small muted" id="tabMsg"></p></div>
 </div></section>
 
 <style>
@@ -208,7 +220,8 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
     <p class="small muted" id="shMsg" role="status"></p>
   </div>
   <div class="card"><h3>Cycle et séances</h3>
-    <div class="set"><label for="sN">Nombre de tailles dans ton kit</label><input type="number" id="sN" min="2" max="10"></div>
+    <div class="set" style="grid-template-columns:1fr"><label for="sD">Diamètres de ton kit, du plus petit au plus grand (mm)</label><input type="text" id="sD" inputmode="decimal" placeholder="ex. 10, 15, 20, 25, 30, 35" style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;font-size:16px"></div>
+    <div class="set" id="sNrow"><label for="sN">Nombre de tailles dans ton kit</label><input type="number" id="sN" min="2" max="10"></div>
     <div class="set"><label for="sG">Objectif de séances par semaine</label><input type="number" id="sG" min="1" max="14"></div>
     <div class="set"><label for="sC">Durée habituelle du cycle (jours)</label><input type="number" id="sC" min="18" max="50"></div>
     <div class="set"><label for="sP">Durée habituelle des règles (jours)</label><input type="number" id="sP" min="1" max="10"></div>
@@ -289,11 +302,12 @@ body.partner nav{display:none}body.partner{padding-bottom:24px}
 <script>
 {
 const K='carnet-intime-v1',KR='carnet-intime-role';
-const DEF_SET={sizes:6,goal:4,cycleLen:28,perLen:5};
+const DEF_SET={v:2,diam:'',sizes:5,goal:3,cycleLen:28,perLen:5};
 const DEF_PILL={on:false,type:'21-7',start:'',time:'21:00',log:{}};
 const norm=o=>{o=o&&typeof o==='object'?o:{};const ob=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
-  return{ongoing:typeof o.ongoing==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.ongoing)?o.ongoing:null,periods:ob(o.periods),sym:ob(o.sym),lh:ob(o.lh),temp:ob(o.temp),sessions:Array.isArray(o.sessions)?o.sessions:[],set:Object.assign({},DEF_SET,ob(o.set)),pill:Object.assign({},DEF_PILL,ob(o.pill),{log:ob(ob(o.pill).log)}),share:Object.assign({pill:false,next:false},ob(o.share))}};
+  return{ongoing:typeof o.ongoing==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.ongoing)?o.ongoing:null,periods:ob(o.periods),sym:ob(o.sym),lh:ob(o.lh),temp:ob(o.temp),sessions:Array.isArray(o.sessions)?o.sessions:[],set:Object.assign({},DEF_SET,{v:1},ob(o.set)),pill:Object.assign({},DEF_PILL,ob(o.pill),{log:ob(ob(o.pill).log)}),share:Object.assign({pill:false,next:false},ob(o.share))}};
 let S;try{S=norm(JSON.parse(localStorage.getItem(K)))}catch(e){S=norm(null)}
+if(S.set.v!==2){if(+S.set.sizes===6)S.set.sizes=5;if(+S.set.goal===4)S.set.goal=3;S.set.v=2}
 const $=s=>document.querySelector(s);
 let lsOk=true;try{localStorage.setItem(K+'-t','1');localStorage.removeItem(K+'-t')}catch(e){lsOk=false}
 $('#warn').style.display=lsOk?'none':'block';
@@ -315,6 +329,10 @@ const cmp=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
 const avgOf=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const num=v=>String(v).replace('.',',');
 const FLOW=['Léger','Moyen','Abondant'];
+const diams=()=>String(S.set.diam||'').split(/[;\s]+|,(?=\s)|,(?!\d)/).map(x=>parseFloat(x.replace(',','.'))).filter(x=>x>0&&x<100);
+const nSizes=()=>diams().length||+S.set.sizes;
+const sizeLab=i=>{const d=diams()[i-1];return d?num(d)+' mm':'Taille '+i};
+const sizeShort=i=>{const d=diams()[i-1];return d?num(d):String(i)};
 const SYM=['Crampes','Fatigue','Maux de tête','Ballonnements','Seins sensibles','Humeur changeante','Douleurs au bas du dos','Spotting'];
 const RES=['Aucun inconfort','Pression','Tiraillement','Brûlure','Muscles qui se contractent','Saignement léger'];
 const ETA=['Respiration','Relaxation du périnée','Insertion','Maintien','Mouvements doux','Massage'];
@@ -580,44 +598,66 @@ $('#dF').onsubmit=e=>{e.preventDefault();
   save();closeDay();renderAll()};
 
 /* --- Séance --- */
-let tSize=1,tDur=10,run=false,el=0,tick=null,bt=null,phase=0;
+let tSize=1,run=false,el=0,tick=null,bt=null;
+const G={serie:1,step:0,cyc:0,ph:0,cnt:0,done:false};let actx=null;
+function beep(f){if(!$('#gSnd').checked)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f||660;g.gain.setValueAtTime(.0001,actx.currentTime);g.gain.exponentialRampToValueAtTime(.2,actx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.35);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.4)}catch(e){}try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
 function drawSetup(){
-  const n=+S.set.sizes;if(tSize>n)tSize=n;
-  $('#tSize').innerHTML=Array.from({length:n},(_,i)=>`<button class="chip" data-s="${i+1}" aria-pressed="${tSize===i+1}">${i+1}</button>`).join('');
-  $('#tDur').innerHTML=[5,10,15,20].map(d=>`<button class="chip" data-m="${d}" aria-pressed="${tDur===d}">${d} min</button>`).join('');
-  $('#tEl').textContent=p2(Math.floor(el/60))+':'+p2(el%60);$('#tPr').style.width=Math.min(100,el/(tDur*60)*100)+'%';
+  const n=nSizes();if(tSize>n)tSize=n;
+  $('#tSize').innerHTML=Array.from({length:n},(_,i)=>`<button class="chip" data-s="${i+1}" aria-pressed="${tSize===i+1}">${esc(diams().length?sizeLab(i+1):i+1)}</button>`).join('');
+  drawG();
 }
+function drawG(){drawTm();
+  const st=$('#gSt').children;for(let i=0;i<3;i++)st[i].className=i<G.serie-1||G.done?'sd':i===G.serie-1&&G.step?'sc':'';
+  const b=$('#b1'),C=$('#gC');C.classList.toggle('tp',G.step===3);
+  $('#gNext').hidden=!(G.step===2||G.step===3);$('#gNext').textContent=G.step===2?'Continuer':'Passer';
+  if(G.done){$('#gTop').textContent='Bravo';$('#tEl').textContent='Fini';$('#tPh').textContent='Les 3 séries sont faites. Note ta séance.';b.className='';return}
+  if(!G.step){$('#gTop').textContent='3 séries';$('#tEl').textContent=el?'Pause':'Prête ?';$('#tPh').textContent='Couchée sur le dos, dilatateur en place';return}
+  $('#gTop').textContent=`Série ${G.serie} sur 3`;
+  if(G.step===1){$('#tEl').textContent=`${G.cyc+1}/10`;$('#tPh').textContent=G.ph?'Pousse, relâche vers le bas':'Retiens, nombril vers la colonne';b.className=G.ph?'out':'in'}
+  if(G.step===2){$('#tEl').textContent='Tiens';$('#tPh').textContent='Maintiens le dernier mouvement, puis Continuer';b.className='out'}
+  if(G.step===3){$('#tEl').textContent=`${G.cnt}/10`;$('#tPh').textContent='Va-et-vient doux : touche le cercle à chaque mouvement';b.className=''}
+}
+const TGT=1200;
+function drawTm(){$('#tPr').style.width=Math.min(100,el/TGT*100)+'%';$('#tTm').textContent=el?`${p2(Math.floor(el/60))}:${p2(el%60)} sur 20:00`+(el>=TGT?' — 20 minutes atteintes':''):'Séance de 20 minutes'}
+function tickF(){el++;drawTm();if(el===TGT)beep(990)}
+function clearT(){clearTimeout(bt);bt=null}
+function stepRun(){clearT();if(!run||G.step!==1)return;drawG();
+  bt=setTimeout(()=>{if(G.ph){G.ph=0;G.cyc++;if(G.cyc>=10){G.step=2;beep(880);drawG();return}}else G.ph=1;beep(G.ph?520:660);stepRun()},3000)}
+function nextSerie(){if(G.serie>=3){G.done=true;G.step=0;run=false;clearInterval(tick);$('#tGo').textContent='Recommencer';beep(990);drawG();return}
+  G.serie++;G.step=1;G.cyc=0;G.ph=0;G.cnt=0;beep(880);stepRun()}
+$('#gC').onclick=()=>{if(G.step!==3||!run)return;G.cnt++;$('#b1').className='tap';setTimeout(()=>{$('#b1').className=''},150);if(G.cnt>=10){nextSerie()}else drawG()};
+$('#gNext').onclick=()=>{if(G.step===2){G.step=3;G.cnt=0;beep(660);drawG()}else if(G.step===3)nextSerie()};
 $('#tSize').onclick=e=>{const b=e.target.closest('[data-s]');if(b){tSize=+b.dataset.s;drawSetup()}};
-$('#tDur').onclick=e=>{const b=e.target.closest('[data-m]');if(b){tDur=+b.dataset.m;drawSetup()}};
-function breathe(){phase=phase?0:1;$('#b1').className=phase?'in':'out';$('#tPh').textContent=phase?'Inspire…':'Expire, relâche…';bt=setTimeout(breathe,phase?4000:6000)}
-function stop(){run=false;clearInterval(tick);clearTimeout(bt);$('#b1').className='out';$('#tPh').textContent=el?'En pause':'Respire calmement';$('#tGo').textContent=el?'Reprendre':'Démarrer'}
-$('#tGo').onclick=()=>{if(run){stop();return}run=true;$('#tGo').textContent='Pause';phase=0;breathe();
-  tick=setInterval(()=>{el++;drawSetup();if(el===tDur*60){$('#tPh').textContent='Durée atteinte, termine quand tu veux';try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}},1000)};
-$('#tEnd').onclick=()=>{stop();openForm(null)};
+function stop(){run=false;clearInterval(tick);clearT();if(!G.done)$('#tGo').textContent=el?'Reprendre':'Démarrer';drawG()}
+$('#tGo').onclick=()=>{
+  if(run){stop();if(G.step===1)$('#tEl').textContent='Pause';return}
+  if(G.done){Object.assign(G,{serie:1,step:0,cyc:0,ph:0,cnt:0,done:false});el=0}
+  run=true;$('#tGo').textContent='Pause';tick=setInterval(tickF,1000);
+  if(!G.step){G.step=1;G.cyc=0;G.ph=0;beep(660)}
+  if(G.step===1)stepRun();else drawG();
+};
+$('#tEnd').onclick=()=>{stop();openForm(null);Object.assign(G,{serie:1,step:0,cyc:0,ph:0,cnt:0,done:false});drawG()};
 let fSize=1,fRes=[],fEta=[],editId=null;
 function drawForm(){
-  $('#fS').innerHTML=Array.from({length:Math.max(+S.set.sizes,fSize)},(_,i)=>`<button type="button" class="chip" data-s="${i+1}" aria-pressed="${fSize===i+1}">${i+1}</button>`).join('');
-  $('#fR').innerHTML=chipH(RES,x=>fRes.includes(x),'r');$('#fE').innerHTML=chipH(ETA,x=>fEta.includes(x),'e');
+  $('#fS').innerHTML=Array.from({length:Math.max(nSizes(),fSize)},(_,i)=>`<button type="button" class="chip" data-s="${i+1}" aria-pressed="${fSize===i+1}">${esc(diams().length?sizeLab(i+1):i+1)}</button>`).join('');
   $('#vP').textContent=$('#fP').value;$('#vA').textContent=$('#fA').value;
 }
 function openForm(id){
   const e=id?S.sessions.find(x=>x.id===id):null;editId=e?e.id:null;
   $('#fT').textContent=e?'Modifier la séance':'Noter la séance';
   $('#fD').value=e?e.date:today();$('#fH').value=e?(e.time||''):hm();
-  fSize=e?+e.size:tSize;$('#fM').value=e?e.dur:Math.max(1,Math.round(el/60));
+  fSize=e?+e.size:tSize;
   $('#fP').value=e?e.pain:0;$('#fA').value=e?e.anx:0;fRes=e?(e.res||[]).slice():[];fEta=e?(e.eta||[]).slice():[];$('#fN').value=e?(e.note||''):'';
   $('#fX').hidden=!e;$('#fX').textContent='Supprimer cette séance';
   drawForm();$('#sTimer').hidden=true;$('#sForm').hidden=false;if(location.hash!=='#seance')location.hash='seance';window.scrollTo(0,0);
 }
 function closeForm(){$('#sForm').hidden=true;$('#sTimer').hidden=false;editId=null}
 $('#fS').onclick=e=>{const b=e.target.closest('[data-s]');if(b){fSize=+b.dataset.s;drawForm()}};
-$('#fR').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const x=RES[+b.dataset.r];fRes=fRes.includes(x)?fRes.filter(y=>y!==x):fRes.concat(x);drawForm()};
-$('#fE').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const x=ETA[+b.dataset.e];fEta=fEta.includes(x)?fEta.filter(y=>y!==x):fEta.concat(x);drawForm()};
 $('#fP').oninput=drawForm;$('#fA').oninput=drawForm;$('#fC').onclick=closeForm;
 $('#fX').onclick=()=>{const b=$('#fX');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Toucher encore pour confirmer';setTimeout(()=>{b.dataset.c='';b.textContent='Supprimer cette séance'},4000);return}
   b.dataset.c='';S.sessions=S.sessions.filter(x=>x.id!==editId);save();closeForm();renderAll();location.hash='progres'};
 $('#sForm').onsubmit=e=>{e.preventDefault();
-  const o={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$('#fD').value||today(),time:$('#fH').value,size:fSize,dur:Math.max(0,+$('#fM').value||0),pain:+$('#fP').value,anx:+$('#fA').value,res:fRes,eta:fEta,note:$('#fN').value.trim()};
+  const o={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$('#fD').value||today(),time:$('#fH').value||hm(),size:fSize,dur:editId?((S.sessions.find(x=>x.id===editId)||{}).dur||0):Math.round(el/60),pain:+$('#fP').value,anx:+$('#fA').value,res:fRes,eta:fEta,note:$('#fN').value.trim()};
   const i=S.sessions.findIndex(x=>x.id===o.id);if(i>=0)S.sessions[i]=o;else{S.sessions.push(o);el=0}
   save();closeForm();renderAll();location.hash='progres'};
 
@@ -631,7 +671,7 @@ function drawChart(){
   let g='';for(const v of[0,5,10])g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}</text>`;
   const path=k=>'M'+L.map((e,i)=>x(i).toFixed(1)+','+y(+e[k]).toFixed(1)).join('L');
   g+=`<path d="${path('anx')}" fill="none" stroke="var(--vio)" stroke-width="2" stroke-dasharray="5 4"/><path d="${path('pain')}" fill="none" stroke="var(--red)" stroke-width="2.5"/>`;
-  L.forEach((e,i)=>{g+=`<circle cx="${x(i)}" cy="${y(+e.pain)}" r="3.5" fill="var(--red)"/>`;if(!sm||i%2===0||i===L.length-1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${esc(e.size)}</text>`});
+  L.forEach((e,i)=>{g+=`<circle cx="${x(i)}" cy="${y(+e.pain)}" r="3.5" fill="var(--red)"/>`;if(!sm||i%2===0||i===L.length-1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${esc(sizeShort(+e.size))}</text>`});
   ch.innerHTML=g;
 }
 const ro=new ResizeObserver(drawChart);ro.observe(ch);
@@ -639,7 +679,7 @@ function renderProg(){
   const L=S.sessions.slice().sort(cmp),t=today(),r5=L.slice(-5),p5=L.slice(-10,-5);
   const a=avgOf(r5.map(e=>+e.pain)),b=avgOf(p5.map(e=>+e.pain)),cur=r5.length?Math.max(...r5.map(e=>+e.size)):null;
   const tr=a!=null&&b!=null?(a<b-0.4?', en baisse':a>b+0.4?', en hausse':', stable'):'';
-  $('#pst').innerHTML=`<div><b>${L.length}</b><span>séances</span></div><div><b>${cur??'—'}</b><span>taille actuelle</span></div><div><b>${a!=null?num(a.toFixed(1)):'—'}</b><span>douleur moyenne${tr}</span></div>`;
+  $('#pst').innerHTML=`<div><b>${L.length}</b><span>séances</span></div><div><b>${cur!=null?esc(sizeShort(cur)):'—'}</b><span>${diams().length?'diamètre actuel (mm)':'taille actuelle'}</span></div><div><b>${a!=null?num(a.toFixed(1)):'—'}</b><span>gêne moyenne${tr}</span></div>`;
   drawChart();
   const g=+S.set.goal,mw=monday(t),cols=[];
   for(let k=7;k>=0;k--){const ws=ymd(add(pd(mw),-7*k)),we=ymd(add(pd(ws),7));cols.push(L.filter(e=>e.date>=ws&&e.date<we).length)}
@@ -648,24 +688,29 @@ function renderProg(){
   $('#wkg').textContent=`Objectif : ${g} par semaine (barres foncées : atteint). Huit dernières semaines, la plus récente à droite.`;
   const st=cyc().starts,G={p:[],a:[],o:[]};L.forEach(e=>G[phaseOf(e.date,st)].push(+e.pain));
   const NM={p:'Pendant les règles',a:'Les 5 jours avant',o:'Le reste du cycle'},ok=Object.keys(G).filter(k=>G[k].length>=2);
-  let ih='<h3>Ton cycle et tes séances</h3>';
+  let ih='<h3>Ton cycle et tes séances</h3><p class="muted small" style="margin:4px 0 0">Gêne / irritation moyenne selon le moment du cycle.</p>';
   if(ok.length>=2){const best=ok.reduce((x,y)=>avgOf(G[y])<avgOf(G[x])?y:x);
     ih+=ok.map(k=>`<div class="set" style="grid-template-columns:minmax(0,1fr) auto"><span>${NM[k]} <span class="muted small">(${G[k].length} séances)</span></span><b>${num(avgOf(G[k]).toFixed(1))}/10</b></div>`).join('')+`<p class="small" style="margin:8px 0 0">Tes séances sont en général les plus confortables : <b>${NM[best].toLowerCase()}</b>.</p>`}
   else ih+='<p class="muted" style="margin:8px 0 0">Avec quelques séances à différents moments du cycle, tu verras ici quand elles sont le plus confortables pour toi.</p>';
   $('#ins').innerHTML=ih;
-  $('#hl').innerHTML=L.length?L.slice(-30).reverse().map(e=>`<li><button data-id="${esc(e.id)}"><span class="sz">${esc(e.size)}</span><span><b>${esc(fmt(e.date))}</b><br><span class="muted small">${esc(e.dur)} min${e.note?' · '+esc(e.note.slice(0,40))+(e.note.length>40?'…':''):''}</span></span><em>douleur ${esc(e.pain)} · tension ${esc(e.anx)}</em></button></li>`).join(''):'<li class="muted" style="padding:10px 0;border:0">Aucune séance notée pour l\'instant.</li>';
+  const fd=d=>{const x=pd(d);return p2(x.getDate())+'/'+p2(x.getMonth()+1)};
+  $('#hl').innerHTML=L.length?`<div class="r h"><span>Date</span><span>Appré&shy;hension</span><span>Dia&shy;mètre</span><span>Gêne</span><span>Commen&shy;taires</span></div>`+L.slice(-40).reverse().map(e=>`<button class="r" data-id="${esc(e.id)}"><span>${esc(fd(e.date))}</span><span class="n">${esc(e.anx)}</span><span class="n">${esc(diams().length?sizeLab(+e.size):e.size)}</span><span class="n">${esc(e.pain)}</span><span class="c">${esc(e.note||'')}</span></button>`).join(''):'<p class="muted" style="margin:0">Aucune séance notée pour l\'instant.</p>';
 }
+$('#bTab').onclick=()=>{const L=S.sessions.slice().sort(cmp);const t=['Date\tAppréhension (0-10)\tDiamètre dilatateur\tGêne/irritation (0-10)\tCommentaires'].concat(L.map(e=>[e.date.split('-').reverse().join('/'),e.anx,sizeLab(+e.size),e.pain,(e.note||'').replace(/\s+/g,' ')].join('\t'))).join('\n');
+  navigator.clipboard.writeText(t).then(()=>{$('#tabMsg').textContent='Tableau copié : colle-le dans un message ou un tableur pour ta sage-femme ou ta kiné.'},()=>{$('#tabMsg').textContent='Copie impossible sur cet appareil.'})};
 $('#hl').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openForm(b.dataset.id)};
 
 /* --- Réglages --- */
 $('#pT').innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${esc(v.lab)}</option>`).join('');
 const SETS=[['sN','sizes',2,10],['sG','goal',1,14],['sC','cycleLen',18,50],['sP','perLen',1,10]];
 function renderSet(){
+  if(document.activeElement!==$('#sD'))$('#sD').value=S.set.diam||'';$('#sNrow').style.display=diams().length?'none':'grid';
   SETS.forEach(([id,k])=>{if(document.activeElement!==$('#'+id))$('#'+id).value=S.set[k]});
   $('#pOn').checked=S.pill.on;$('#pBox').style.display=S.pill.on?'block':'none';$('#pT').value=S.pill.type;$('#pS').value=S.pill.start;$('#pH').value=S.pill.time;
   $('#shP').checked=S.share.pill;$('#shN').checked=S.share.next;$('#rH1').textContent=$('#rH2').textContent=S.pill.time;
 }
 SETS.forEach(([id,k,lo,hi])=>{$('#'+id).onchange=()=>{const v=Math.round(+$('#'+id).value);if(v>=lo&&v<=hi){S.set[k]=v;save();renderAll()}else $('#'+id).value=S.set[k]}});
+$('#sD').onchange=()=>{S.set.diam=$('#sD').value.trim();save();renderAll()};
 $('#pOn').onchange=()=>{S.pill.on=$('#pOn').checked;if(S.pill.on&&!S.pill.start)S.pill.start=today();save();renderAll()};
 $('#pT').onchange=()=>{S.pill.type=$('#pT').value;save();renderAll()};
 $('#pS').onchange=()=>{if($('#pS').value){S.pill.start=$('#pS').value;save();renderAll()}};
