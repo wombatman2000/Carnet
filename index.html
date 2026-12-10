@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carnet</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Carnet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clair, doux, factuel ; tutoiement ; rien d'injonctif.
+   IDEA: un traqueur de cycle épuré : un cadran de points comme une montre de cycle, et une plaquette de pilule.
+   PICTURE: le cadran du cycle (un point par jour) ; en séance, le cercle de respiration.
+   COLOUR and TYPE: blanc franc, rouge corail pour les règles, turquoise pour la fenêtre fertile et la pilule, violet pour les séances ; Figtree seule, titres en 800.
+   LAYOUT: appli mobile, une colonne de 560px max, onglets en bas, cartes grises sans bordure. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111113);--ink:light-dark(#1c1c1f,#f2f2f5);--mut:light-dark(#6b6b74,#a3a3ad);--soft:light-dark(#f3f3f5,#1d1d21);--line:light-dark(#e6e6ea,#2c2c32);--red:light-dark(#e5484d,#ff6369);--redp:light-dark(#fcd9da,#4a1f22);--teal:light-dark(#0e9f8e,#3dd6c0);--tealp:light-dark(#d2f3ee,#123a35);--vio:light-dark(#7c4dcc,#b794f6);--viop:light-dark(#ece4fb,#2a2040);--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.01em}h2{font-size:30px}h3{font-size:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:999px;border:0;background:var(--soft);padding:0 18px;cursor:pointer;font-weight:700}
+:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}.muted{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--soft);border-radius:22px;padding:18px;margin:14px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:40px;padding:0 14px;background:var(--bg);border:1px solid var(--line)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label.f{display:block;font-weight:700;margin:14px 0 6px}
+input[type=date],input[type=time],input[type=number],textarea,select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--vio);height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:calc(16px + env(safe-area-inset-top)) 0 4px}
+.top .wrap{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top h1{font-size:22px}
+#warn{display:none;background:var(--red);color:#fff;padding:10px 16px;font-size:14px;text-align:center}
+section[data-v]{display:none}section[data-v].on{display:block}
+</style>
+<header class="top"><div class="wrap"><h1 id="htitle">Aujourd'hui</h1><span class="muted" id="hdate"></span></div></header>
+<div id="warn">L'enregistrement n'est pas possible dans ce navigateur : tes notes seront perdues en fermant la page.</div>
+
+<style>
+.dial{position:relative;width:min(100%,360px);margin:4px auto 0;aspect-ratio:1}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.dc{position:absolute;inset:20%;display:grid;place-content:center;text-align:center}
+.dc small{font-size:15px;color:var(--mut);font-weight:600}
+.dc b{font-size:clamp(52px,17vw,76px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.dc span{font-size:16px;font-weight:700;margin-top:6px}
+.dc em{font-style:normal;font-size:13px;color:var(--mut);margin-top:2px}
+.legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.pill{display:flex;align-items:center;gap:14px}
+.pill .bl{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--tealp);color:var(--teal);font-weight:800}
+.pill.ok .bl{background:var(--teal);color:var(--on)}
+.pill.late .bl{background:var(--redp);color:var(--red)}
+.pill p{margin:0}.pill .t{font-weight:800;font-size:17px}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center;font-size:12px;color:var(--mut)}
+.strip i{display:block;width:26px;height:26px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--line)}
+.strip i.y{background:var(--teal);border-color:var(--teal)}.strip i.n{border-color:var(--red);border-style:dashed}.strip i.p{border-style:dotted}
+.big{width:100%;min-height:52px;margin-top:14px;font-size:17px}
+.go{background:var(--teal);color:var(--on)}.gv{background:var(--vio);color:var(--on)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.meter{height:10px;border-radius:99px;background:var(--bg);overflow:hidden;margin:10px 0 6px}.meter i{display:block;height:100%;background:var(--vio);border-radius:99px}
+</style>
+<section data-v="aujourdhui"><div class="wrap">
+  <div class="dial"><svg id="ring" viewBox="0 0 300 300" aria-hidden="true"></svg><div class="dc" id="ringc"></div></div>
+  <div class="legend" id="leg"></div>
+  <div class="card" id="fore" hidden></div>
+  <div class="card" id="pillCard"></div>
+  <div class="row2"><button id="bPer">Règles aujourd'hui</button><button class="gv" id="bGo">Séance</button></div>
+  <div class="card"><h3>Séances cette semaine</h3><div class="meter"><i id="wk"></i></div><div class="muted" id="wkt"></div></div>
+</div></section>
+
+<style>
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
+.cal-h button{width:44px;padding:0}.cal-h h3{font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.grid .dn{font-size:12px;color:var(--mut);padding:4px 0;font-weight:700}
+.d{aspect-ratio:1;min-height:40px;border-radius:50%;background:none;padding:0;font-weight:700;position:relative;border:2px solid transparent}
+.d.per{background:var(--red);color:#fff}.d.pred{background:var(--redp);color:var(--red)}.d.fer{background:var(--tealp);color:var(--teal)}
+.d.td{border-color:var(--ink)}.d.out{visibility:hidden}
+.d .dot{position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--vio)}
+.d .pl{position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.d.per .dot,.d.per .pl{background:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
+.stats b{display:block;font-size:24px;font-weight:800}.stats span{font-size:13px;color:var(--mut)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
+</style>
+<section data-v="cycle"><div class="wrap">
+  <div class="cal-h"><button id="cp" aria-label="Mois précédent">‹</button><h3 id="cm"></h3><button id="cn" aria-label="Mois suivant">›</button></div>
+  <div class="grid" id="cal"></div>
+  <div class="legend" style="margin-top:10px" id="leg2"></div>
+  <div class="card"><div class="stats" id="cst"></div><p class="muted small" id="crange" style="text-align:center;margin:12px 0 0"></p></div>
+  <div class="card" id="learn"></div>
+  <div class="card"><details><summary>Comment les prévisions sont calculées</summary>
+    <p>Avec une pilule combinée à pause, l'appli apprend à quel jour de la pause tes saignements commencent et combien de temps ils durent, à partir de ce que tu notes, puis l'applique aux plaquettes suivantes.</p>
+    <p>Sans pilule : la date vient d'une moyenne pondérée de tes 6 derniers cycles, sans les cycles hors norme. L'appli rejoue chaque cycle passé comme si elle devait le prédire : l'erreur moyenne obtenue donne la fourchette affichée. Si tu notes des tests d'ovulation ou ta température au réveil, l'ovulation repérée sert à recalculer la date, car la phase après l'ovulation varie beaucoup moins d'un cycle à l'autre que celle d'avant. Une grande étude sur plus de 600 000 cycles (Bull et al., npj Digital Medicine, 2019) a montré que seuls 13 % des cycles durent 28 jours et que la durée varie d'un mois à l'autre : c'est pourquoi une fourchette est affichée plutôt qu'une date unique.</p>
+    <p>La fenêtre fertile est placée sur les 6 jours qui finissent environ 13 jours avant les règles suivantes (phase lutéale moyenne de 12,4 jours dans la même étude). C'est une estimation de calendrier, peu fiable : elle ne sert jamais de contraception.</p>
+    <p>Avec une pilule combinée à pause : les saignements dits « de privation » arrivent en général 2 à 3 jours après le dernier comprimé actif, donc la prévision suit ta plaquette et non tes cycles passés. Il n'y a alors pas de fenêtre fertile à afficher.</p>
+  </details></div>
+</div></section>
+
+<style>
+.breath{position:relative;width:min(74vw,250px);aspect-ratio:1;margin:16px auto 6px;display:grid;place-items:center}
+.breath i{position:absolute;inset:0;border-radius:50%;background:var(--viop);transform:scale(.55);transition:transform 4s ease-in-out}
+.breath i.in{transform:scale(1)}.breath i.out{transform:scale(.55);transition-duration:6s}
+.bt{position:relative;text-align:center}.bt b{display:block;font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--vio)}.bt span{color:var(--mut)}
+.ctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}.ctl button{min-width:140px}
+.val{float:right;color:var(--vio)}
+.acts{display:flex;gap:10px;margin-top:18px}.acts button{flex:1}
+</style>
+<section data-v="seance"><div class="wrap">
+  <div id="sTimer">
+    <label class="f">Taille du dilatateur</label><div class="chips" id="tSize"></div>
+    <label class="f">Durée visée</label><div class="chips" id="tDur"></div>
+    <div class="breath"><i id="b1"></i><div class="bt"><b id="tEl">00:00</b><span id="tPh">Respire calmement</span></div></div>
+    <div class="meter" style="background:var(--soft)"><i id="tPr" style="width:0"></i></div>
+    <div class="ctl"><button class="gv" id="tGo">Démarrer</button><button id="tEnd">Terminer et noter</button></div>
+    <p class="muted small" style="text-align:center">Inspire pendant que le cercle grandit, expire longuement quand il se referme. Tu peux arrêter à tout moment.</p>
+  </div>
+  <form id="sForm" class="card" hidden>
+    <h3 id="fT">Noter la séance</h3>
+    <div class="row2"><div><label class="f" for="fD">Date</label><input type="date" id="fD" required></div><div><label class="f" for="fH">Heure</label><input type="time" id="fH"></div></div>
+    <label class="f">Taille</label><div class="chips" id="fS"></div>
+    <label class="f" for="fM">Durée (minutes)</label><input type="number" id="fM" min="0" max="120" inputmode="numeric">
+    <label class="f" for="fP">Douleur <span class="val" id="vP">0</span></label><input type="range" id="fP" min="0" max="10" step="1">
+    <label class="f" for="fA">Tension / appréhension <span class="val" id="vA">0</span></label><input type="range" id="fA" min="0" max="10" step="1">
+    <label class="f">Ressenti</label><div class="chips" id="fR"></div>
+    <label class="f">Étapes faites</label><div class="chips" id="fE"></div>
+    <label class="f" for="fN">Notes</label><textarea id="fN" rows="3" placeholder="Ce qui a aidé, ce qui était difficile…"></textarea>
+    <div class="acts"><button type="button" id="fC">Annuler</button><button type="submit" class="gv">Enregistrer</button></div>
+    <button type="button" id="fX" hidden style="width:100%;margin-top:10px;color:var(--red);background:none">Supprimer cette séance</button>
+  </form>
+</div></section>
+
+<style>
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.weeks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:92px;margin-top:10px}
+.weeks div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:12px;color:var(--mut)}
+.weeks i{display:block;background:var(--vio);border-radius:6px 6px 2px 2px;min-height:3px}.weeks .g{background:var(--viop)}
+.hist{list-style:none;margin:0;padding:0}.hist li{border-top:1px solid var(--line)}
+.hist button{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;min-height:56px;padding:8px 0;cursor:pointer}
+.hist button:focus-visible{outline:3px solid var(--vio)}
+.sz{flex:none;width:38px;height:38px;border-radius:50%;background:var(--viop);color:var(--vio);display:grid;place-items:center;font-weight:800}
+.hist em{font-style:normal;margin-left:auto;white-space:nowrap;color:var(--mut);font-size:14px}
+.key{display:flex;gap:16px;font-size:13px;color:var(--mut);flex-wrap:wrap}
+</style>
+<section data-v="progres"><div class="wrap">
+  <div class="card"><div class="stats" id="pst"></div></div>
+  <div class="card"><h3>Ressenti au fil des séances</h3>
+    <div class="key"><span style="color:var(--red)">━ Douleur</span><span style="color:var(--vio)">┅ Tension</span><span>Chiffre du bas : taille</span></div>
+    <div class="fig"><svg id="ch"></svg></div></div>
+  <div class="card"><h3>Séances par semaine</h3><div class="weeks" id="wks"></div><p class="muted small" id="wkg"></p></div>
+  <div class="card" id="ins"></div>
+  <div class="card"><h3>Historique</h3><ul class="hist" id="hl"></ul></div>
+</div></section>
+
+<style>
+.set{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.set:first-of-type{border-top:0}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;min-height:48px}
+.sw input{width:24px;height:24px;flex:none;accent-color:var(--teal)}
+</style>
+<section data-v="reglages"><div class="wrap">
+  <div class="card"><h3>Pilule</h3>
+    <label class="sw">Je prends la pilule <input type="checkbox" id="pOn"></label>
+    <div id="pBox">
+      <label class="f" for="pT">Type de plaquette</label><select id="pT"></select>
+      <div class="row2"><div><label class="f" for="pS">1er comprimé de la plaquette en cours</label><input type="date" id="pS"></div><div><label class="f" for="pH">Heure de prise</label><input type="time" id="pH"></div></div>
+      <h3 style="margin-top:18px">Être prévenue à l'heure</h3>
+      <details><summary>Une alarme qui sonne (le plus sûr)</summary><p>Horloge › Alarmes › + › <b id="rH1">21:00</b> › Répéter : tous les jours › Libellé « Pilule ». Elle sonne même en mode silencieux.</p></details>
+      <details><summary>Une notification chaque jour</summary><p>Raccourcis › Automatisation › + › <b>Heure de la journée</b> › <b id="rH2">21:00</b>, Quotidien › <b>Exécuter immédiatement</b> › Suivant › Nouveau raccourci vide › action <b>Afficher une notification</b> avec le texte « Pense à ta pilule ». Le même réglage peut être fait sur le téléphone de ton compagnon.</p></details>
+      <details><summary>Un rappel dans le calendrier, sans les jours de pause</summary><p>Crée des événements avec alerte uniquement les jours où il y a un comprimé, pour les 13 prochaines plaquettes.</p><button class="big go" id="bIcs">Ajouter au calendrier</button><p class="muted small" id="icsMsg"></p></details>
+    </div>
+  </div>
+  <div class="card"><h3>Partager avec mon compagnon</h3>
+    <p class="muted" style="margin:6px 0 4px">C'est toi qui choisis. Tes séances, tes symptômes et tes notes ne quittent jamais ce téléphone.</p>
+    <div id="shLink"><label class="f" for="shCode">Code reçu de ton compagnon</label><textarea id="shCode" rows="2" placeholder="CARNET-…" autocomplete="off"></textarea>
+      <button class="big" id="bLink" style="background:var(--ink);color:var(--bg)">Relier</button></div>
+    <div id="shOpts">
+      <label class="sw">Montrer si j'ai pris ma pilule <input type="checkbox" id="shP"></label>
+      <label class="sw">Montrer la date de mes prochaines règles <input type="checkbox" id="shN"></label>
+      <button id="bUnlink" style="width:100%;background:none;color:var(--red)">Arrêter tout partage</button>
+    </div>
+    <p class="small muted" id="shMsg" role="status"></p>
+  </div>
+  <div class="card"><h3>Cycle et séances</h3>
+    <div class="set"><label for="sN">Nombre de tailles dans ton kit</label><input type="number" id="sN" min="2" max="10"></div>
+    <div class="set"><label for="sG">Objectif de séances par semaine</label><input type="number" id="sG" min="1" max="14"></div>
+    <div class="set"><label for="sC">Durée habituelle du cycle (jours)</label><input type="number" id="sC" min="18" max="50"></div>
+    <div class="set"><label for="sP">Durée habituelle des règles (jours)</label><input type="number" id="sP" min="1" max="10"></div>
+  </div>
+  <div class="card"><h3>Tes données</h3>
+    <p class="muted">Tout reste sur ce téléphone, dans ce navigateur. Fais une copie de temps en temps et garde-la dans tes notes.</p>
+    <button class="big" id="bCp" style="background:var(--ink);color:var(--bg)">Copier une sauvegarde</button>
+    <label class="f" for="rT">Restaurer une sauvegarde</label><textarea id="rT" rows="3" placeholder="Colle ici une sauvegarde copiée auparavant"></textarea>
+    <button id="bRs" style="width:100%;margin-top:8px;background:var(--bg)">Restaurer</button>
+    <p class="small" id="dMsg" role="status"></p>
+    <button id="bDel" style="width:100%;color:var(--red);background:none">Tout effacer</button>
+  </div>
+  <p class="muted small">Ce carnet ne remplace pas l'avis de ta sage-femme, ta kiné, ton médecin ou ta pharmacienne. En cas d'oubli de pilule, suis la notice de ta plaquette. Les prévisions sont des estimations et ne servent pas de contraception.</p>
+  <div class="card"><h3>Je suis le compagnon</h3>
+    <p class="muted" style="margin:6px 0 0">Sur ton propre téléphone : pour voir ce qu'elle choisit de partager.</p>
+    <details><summary>Configurer le partage</summary>
+      <p>Le partage passe par une petite base Firebase gratuite. Tu peux réutiliser le projet de Dressage.</p>
+      <p>1. console.firebase.google.com › ton projet › Firestore Database › onglet <b>Règles</b> : remplace tout par le texte ci-dessous, puis Publier.</p>
+      <pre id="rules" style="white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;border-radius:10px"></pre>
+      <button id="bRules" style="background:var(--bg)">Copier les règles</button>
+      <p>2. Paramètres du projet › Vos applications › Web : copie le bloc <code>firebaseConfig</code> et colle-le ici.</p>
+      <textarea id="cfgT" rows="4" placeholder="const firebaseConfig = { apiKey: &quot;…&quot;, … }"></textarea>
+      <button class="big go" id="bCfg">Créer le code de partage</button>
+      <p class="small" id="cfgMsg" role="status"></p>
+    </details>
+    <button id="toPart" style="width:100%;margin-top:8px;background:var(--bg)" hidden>Ouvrir la vue compagnon</button>
+  </div>
+</div></section>
+
+<style>
+.pv{text-align:center;padding:24px 0 8px}
+.pv .bl{width:120px;height:120px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:40px;font-weight:800;background:var(--soft);color:var(--mut)}
+.pv.ok .bl{background:var(--teal);color:var(--on)}.pv.late .bl{background:var(--redp);color:var(--red)}.pv.wait .bl{background:var(--tealp);color:var(--teal)}
+.pv h2{font-size:28px}
+</style>
+<section data-v="partage"><div class="wrap">
+  <div id="pvBox" class="pv"><div class="bl">…</div><h2>Chargement</h2><p class="muted">Lecture de ce qu'elle a choisi de partager.</p></div>
+  <div class="card" id="pvNext" hidden></div>
+  <div class="card" id="pvWeek" hidden></div>
+  <p class="muted small" id="pvUp" style="text-align:center"></p>
+  <div class="card" id="pvCode" hidden><h3>Code à donner à ta compagne</h3><p class="muted small" style="margin:4px 0 8px">Elle le colle dans Réglages › Partager avec mon compagnon. Ne l'envoie qu'à elle : il donne accès à ce qu'elle partage.</p>
+    <div class="row2"><button id="bSendCode" class="go">Envoyer</button><button id="bCopyCode" style="background:var(--bg)">Copier</button></div><p class="small muted" id="codeMsg"></p></div>
+  <button id="toCarnet" style="width:100%;background:none;color:var(--mut)">Utiliser le carnet sur cet appareil</button>
+</div></section>
+
+<style>
+#sheet{position:fixed;inset:0;background:rgb(0 0 0/.4);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#sheet.on{display:flex}
+#sheet form{background:var(--bg);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;text-decoration:none;color:var(--mut);font-size:12px;font-weight:700}
+nav a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current=page]{color:var(--ink)}
+body.partner nav{display:none}body.partner{padding-bottom:24px}
+</style>
+<div id="sheet"><form id="dF">
+  <h3 id="dT"></h3>
+  <label class="sw" style="margin-top:8px">Règles ce jour-là <input type="checkbox" id="dP" style="accent-color:var(--red)"></label>
+  <div id="dFl"><label class="f">Flux</label><div class="chips" id="dFlx"></div>
+    <label class="sw" id="dFillL"><span id="dFillT">Ajouter aussi les jours suivants</span><input type="checkbox" id="dFill" style="accent-color:var(--red)"></label></div>
+  <div id="dOv"><label class="sw">Test d'ovulation positif <input type="checkbox" id="dLh"></label>
+    <label class="f" for="dTmp">Température au réveil (°C)</label><input type="text" id="dTmp" inputmode="decimal" placeholder="36,50" autocomplete="off"></div>
+  <label class="sw" id="dPillL">Pilule prise <input type="checkbox" id="dPill"></label>
+  <label class="f">Symptômes</label><div class="chips" id="dSy"></div>
+  <p class="muted small" id="dSe"></p>
+  <div class="acts"><button type="button" id="dC">Annuler</button><button type="submit" style="background:var(--ink);color:var(--bg)">Enregistrer</button></div>
+</form></div>
+
+<nav>
+  <a href="#aujourdhui"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.6" fill="currentColor"/></svg>Aujourd'hui</a>
+  <a href="#cycle"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendrier</a>
+  <a href="#seance"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg>Séance</a>
+  <a href="#progres"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 16l4-5 3 3 5-7"/></svg>Progrès</a>
+  <a href="#reglages"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 17h14"/><circle cx="9" cy="7" r="2.2" fill="var(--bg)"/><circle cx="15" cy="17" r="2.2" fill="var(--bg)"/></svg>Réglages</a>
+</nav>
+
+<script>
+{
+const K='carnet-intime-v1',KR='carnet-intime-role';
+const DEF_SET={sizes:6,goal:4,cycleLen:28,perLen:5};
+const DEF_PILL={on:false,type:'21-7',start:'',time:'21:00',log:{}};
+const norm=o=>{o=o&&typeof o==='object'?o:{};const ob=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
+  return{periods:ob(o.periods),sym:ob(o.sym),lh:ob(o.lh),temp:ob(o.temp),sessions:Array.isArray(o.sessions)?o.sessions:[],set:Object.assign({},DEF_SET,ob(o.set)),pill:Object.assign({},DEF_PILL,ob(o.pill),{log:ob(ob(o.pill).log)}),share:Object.assign({pill:false,next:false},ob(o.share))}};
+let S;try{S=norm(JSON.parse(localStorage.getItem(K)))}catch(e){S=norm(null)}
+const $=s=>document.querySelector(s);
+let lsOk=true;try{localStorage.setItem(K+'-t','1');localStorage.removeItem(K+'-t')}catch(e){lsOk=false}
+$('#warn').style.display=lsOk?'none':'block';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const pd=s=>{const a=String(s).split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const today=()=>ymd(new Date());
+const hm=()=>{const n=new Date();return p2(n.getHours())+':'+p2(n.getMinutes())};
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const fmt=s=>{const d=pd(s);return d.getDate()+' '+MOIS[d.getMonth()]};
+const fmtS=s=>{const d=pd(s);return d.getDate()+' '+MOIS[d.getMonth()].slice(0,4).replace(/\.$/,'')+(MOIS[d.getMonth()].length>4?'.':'')};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const monday=s=>{const d=pd(s);return ymd(add(d,-((d.getDay()+6)%7)))};
+const cmp=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
+const avgOf=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const num=v=>String(v).replace('.',',');
+const FLOW=['Léger','Moyen','Abondant'];
+const SYM=['Crampes','Fatigue','Maux de tête','Ballonnements','Seins sensibles','Humeur changeante','Douleurs au bas du dos','Spotting'];
+const RES=['Aucun inconfort','Pression','Tiraillement','Brûlure','Muscles qui se contractent','Saignement léger'];
+const ETA=['Respiration','Relaxation du périnée','Insertion','Maintien','Mouvements doux','Massage'];
+const TYPES={'21-7':{a:21,take:21,bleed:true,lab:'21 comprimés puis 7 jours d\'arrêt'},'21-7p':{a:21,take:28,bleed:true,lab:'21 actifs puis 7 placebos'},'24-4':{a:24,take:28,bleed:true,lab:'24 actifs puis 4 placebos'},'cont':{a:28,take:28,bleed:false,lab:'En continu, sans pause'}};
+
+const save=()=>{if(lsOk){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){$('#warn').style.display='block'}}pushShare()};
+
+/* --- pilule --- */
+function pillAt(P,s){
+  if(!P||!P.on||!/^\d{4}-\d\d-\d\d$/.test(String(P.start)))return null;
+  const T=TYPES[P.type]||TYPES['21-7'],d=((diff(P.start,s)%28)+28)%28;
+  return Object.assign({},T,{day:d+1,packStart:ymd(add(pd(s),-d)),toTake:d<T.take,active:d<T.a});
+}
+const pillToday=()=>pillAt(S.pill,today());
+
+/* --- prévisions personnalisées --- */
+const median=a=>{if(!a.length)return null;const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+function predLen(prev){
+  if(!prev.length)return +S.set.cycleLen;
+  const med=median(prev),mad=median(prev.map(l=>Math.abs(l-med)))||1;
+  const ok=prev.filter(l=>Math.abs(l-med)<=Math.max(5,3*mad)).slice(-6);
+  let w=0,s=0;ok.forEach((l,i)=>{w+=i+1;s+=l*(i+1)});return s/w;
+}
+function ovIn(a,b){
+  const lo=ymd(add(pd(a),6));
+  const lh=Object.keys(S.lh).filter(d=>S.lh[d]&&d>=lo&&d<b).sort()[0];
+  if(lh)return{d:ymd(add(pd(lh),1)),src:'test d\'ovulation'};
+  const T=Object.keys(S.temp).filter(d=>d>=a&&d<b&&+S.temp[d]>34).sort().map(d=>[d,+S.temp[d]]);
+  for(let j=6;j+2<T.length;j++){const base=Math.max(...T.slice(j-6,j).map(x=>x[1]));
+    if(T[j][1]>base&&T[j+1][1]>base&&T[j+2][1]>=base+0.2)return{d:ymd(add(pd(T[j][0]),-1)),src:'température'}}
+  return null;
+}
+const bleedLen=s=>{let n=0,d=pd(s);while(S.periods[ymd(d)]){n++;d=add(d,1)}return n};
+function cyc(){
+  const t=today(),days=Object.keys(S.periods).sort();
+  const starts=days.filter(d=>!S.periods[ymd(add(pd(d),-1))]);
+  const lens=[],pairs=[];for(let i=1;i<starts.length;i++){const l=diff(starts[i-1],starts[i]);if(l>=15&&l<=60){lens.push(l);pairs.push([starts[i-1],starts[i]])}}
+  const errs=[];for(let i=1;i<lens.length;i++)errs.push(Math.abs(Math.round(predLen(lens.slice(0,i)))-lens[i]));
+  const mae=errs.length>=2?avgOf(errs.slice(-6)):null;
+  const avg=Math.round(predLen(lens));
+  const sdv=lens.length>=2?Math.sqrt(avgOf(lens.map(l=>(l-avgOf(lens))**2))):3;
+  const spread=Math.min(7,Math.max(1,Math.round(mae!=null?mae:sdv)));
+  const pls=starts.map(bleedLen),pavg=pls.length?Math.round(median(pls.slice(-6))):+S.set.perLen;
+  const lut=[];pairs.forEach(([a,b])=>{const o=ovIn(a,b);if(o){const L=diff(o.d,b);if(L>=7&&L<=19)lut.push(L)}});
+  const luteal=lut.length?Math.round(median(lut.slice(-6))):13;
+  const last=starts[starts.length-1]||null,P=pillToday(),pred=new Set(),fert=new Set();
+  let next=null,lo=null,hi=null,mode='none',ov=null,off=3,offN=0,offErr=null,missed=0;
+  if(P&&P.bleed){
+    mode='pill';
+    const offs=[];starts.forEach(s=>{const Q=pillAt(S.pill,s);if(Q&&Q.day>=Q.a-1&&Q.day<=Q.a+6)offs.push(Q.day-Q.a)});
+    if(offs.length){off=Math.round(median(offs.slice(-6)));offN=offs.length;const e=[];for(let i=1;i<offs.length;i++)e.push(Math.abs(Math.round(median(offs.slice(Math.max(0,i-6),i)))-offs[i]));offErr=e.length?avgOf(e):null}
+    const len=Math.max(1,Math.min(7,pavg));
+    for(let k=-1;k<=3;k++){const st=add(pd(P.packStart),28*k+P.a+off-1);
+      for(let i=0;i<len;i++){const s=ymd(add(st,i));if(s>=t&&!S.periods[s])pred.add(s)}
+      if(!next&&ymd(add(st,len-1))>=t)next=ymd(st)}
+    const sp=offErr!=null?Math.max(1,Math.round(offErr)):1;lo=ymd(add(pd(next),-sp));hi=ymd(add(pd(next),sp));
+    for(let i=0;i<P.day-1;i++){const s=ymd(add(pd(P.packStart),i)),Q=pillAt(S.pill,s);if(Q&&Q.active&&!S.pill.log[s])missed++}
+  }else if(P){mode='cont'}
+  else if(last){
+    mode='nat';ov=ovIn(last,ymd(add(pd(t),1)));let st0;
+    if(ov){st0=add(pd(ov.d),luteal);const sp=lut.length>=2?Math.max(1,Math.round((Math.max(...lut)-Math.min(...lut))/2)):1;lo=ymd(add(st0,-sp));hi=ymd(add(st0,sp))}
+    else{st0=add(pd(last),avg);lo=ymd(add(st0,-spread));hi=ymd(add(st0,spread))}
+    next=ymd(st0);
+    for(let k=0;k<3;k++){const st=add(st0,avg*k);
+      for(let i=0;i<pavg;i++){const s=ymd(add(st,i));if(s>=t&&!S.periods[s])pred.add(s)}
+      const o=k===0&&ov?pd(ov.d):add(st,-luteal);for(let i=-5;i<=0;i++)fert.add(ymd(add(o,i)))}
+  }
+  return{starts,lens,avg,spread,mae,errs,pavg,luteal,lutN:lut.length,last,next,lo,hi,mode,pred,fert,ov,off,offN,offErr,missed,day:last?diff(last,t)+1:null};
+}
+function symPat(starts){
+  const out={},res={};if(starts.length<2)return res;
+  Object.entries(S.sym).forEach(([d,arr])=>{if(!Array.isArray(arr))return;let best=null;
+    for(const s of starts){const r=diff(s,d);if(r>=-10&&r<=10&&(best===null||Math.abs(r)<Math.abs(best.r)))best={r,s}}
+    if(best)arr.forEach(x=>{(out[x]=out[x]||[]).push(best)})});
+  for(const [x,list] of Object.entries(out)){
+    const nc=new Set(list.map(o=>o.s)).size;if(nc<2)continue;
+    const dd=[];for(let r=-10;r<=10;r++){const n=new Set(list.filter(o=>Math.abs(o.r-r)<=1).map(o=>o.s)).size;if(n>=2&&n>=nc*0.5)dd.push(r)}
+    if(dd.length)res[x]={days:dd,n:nc};
+  }
+  return res;
+}
+const relLab=r=>r<0?`${-r} j avant`:`J${r+1}`;
+function relToday(c,d){const t=d||today();if(c.next){const l=diff(t,c.next);if(l>=1&&l<=10)return -l}if(c.starts.length){const r=diff(c.starts[c.starts.length-1],t);if(r>=0&&r<=10)return r}return null}
+function phaseOf(d,starts){if(S.periods[d])return'p';for(const s of starts){const l=diff(d,s);if(l>=1&&l<=5)return'a'}return'o'}
+
+/* --- Aujourd'hui --- */
+function renderToday(){
+  const c=cyc(),t=today(),P=pillToday();
+  let n,base,center,cur;
+  if(c.mode==='pill'||c.mode==='cont'){n=28;base=P.packStart;cur=P.day}
+  else{n=Math.max(c.avg,c.day||0);base=c.last;cur=c.day}
+  let dots='';
+  for(let i=0;i<n;i++){
+    const a=-Math.PI/2+i*2*Math.PI/n,x=150+126*Math.cos(a),y=150+126*Math.sin(a);
+    const s=base?ymd(add(pd(base),i)):null,isT=cur===i+1;
+    let f='var(--soft)',st='none',r=n>34?5.5:7;
+    if(s&&S.periods[s])f='var(--red)';else if(s&&c.pred.has(s))f='var(--redp)';else if(s&&c.fert.has(s))f='var(--tealp)';
+    if((c.mode==='pill'||c.mode==='cont')&&P&&i>=P.take&&!(s&&(S.periods[s]||c.pred.has(s))))f='none',st='var(--line)';
+    if(isT){r+=4;st='var(--ink)'}
+    dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${f}" stroke="${st}" stroke-width="${isT?3:1.5}"/>`;
+  }
+  $('#ring').innerHTML=dots;
+  const sub=()=>{if(S.periods[t])return['Règles en cours',''];if(!c.next)return['',''];const l=diff(t,c.next);
+    if(l>0)return[`Règles dans ${l} jour${l>1?'s':''}`,c.lo!==c.hi?`entre le ${fmt(c.lo)} et le ${fmt(c.hi)}`:`vers le ${fmt(c.next)}`];
+    if(l===0)return['Règles prévues aujourd\'hui',''];return[`Retard de ${-l} jour${l<-1?'s':''}`,c.mode==='pill'?'':'sur la date estimée']};
+  if(c.mode==='pill'||c.mode==='cont'){const s=sub();center=`<small>Plaquette</small><b>${P.day}</b><span>${P.toTake?(P.active?'Comprimé actif':'Placebo'):'Semaine d\'arrêt'}</span><em>${esc(c.mode==='cont'?'Prise en continu':s[0])}</em>`}
+  else if(!c.last)center='<small>Bienvenue</small><b style="font-size:40px">—</b><span>Note le 1er jour de tes règles</span><em>dans Calendrier</em>';
+  else{const s=sub();center=`<small>Jour du cycle</small><b>${c.day}</b><span>${esc(s[0])}</span><em>${esc(s[1])}</em>`}
+  $('#ringc').innerHTML=center;
+  const lg=[['var(--red)','Règles'],['var(--redp)','Prévues']];
+  if(c.mode==='nat')lg.push(['var(--tealp)','Fenêtre fertile estimée']);
+  if(c.mode==='pill')lg.push(['transparent','Sans comprimé']);
+  $('#leg').innerHTML=$('#leg2').innerHTML=lg.map(([col,l])=>`<span><i style="background:${col};${col==='transparent'?'border:1.5px solid var(--line)':''}"></i>${l}</span>`).join('');
+  renderPillCard();renderFore(c);
+  $('#bPer').textContent=S.periods[t]?'Retirer les règles du jour':'J\'ai mes règles';
+  const ws=monday(t),cnt=S.sessions.filter(e=>e.date>=ws&&e.date<=t).length,g=+S.set.goal;
+  $('#wk').style.width=Math.min(100,cnt/g*100)+'%';
+  $('#wkt').textContent=`${cnt} sur ${g}`+(cnt>=g?' — objectif atteint, bravo.':'');
+}
+function renderFore(c){
+  const pat=symPat(c.starts),el=$('#fore'),t=today(),tm=ymd(add(pd(t),1));
+  const r0=relToday(c,t),r1=relToday(c,tm);
+  const a=r0==null?[]:Object.keys(pat).filter(x=>pat[x].days.includes(r0));
+  const b=r1==null?[]:Object.keys(pat).filter(x=>pat[x].days.includes(r1)&&!a.includes(x));
+  let h='';
+  if(c.mode==='nat'&&c.ov)h+=`<p style="margin:0 0 6px"><b>Ovulation repérée vers le ${esc(fmt(c.ov.d))}</b> (${esc(c.ov.src)}) : la date des règles est affinée.</p>`;
+  if(c.mode==='pill'&&c.missed)h+=`<p style="margin:0 0 6px;color:var(--red)"><b>${c.missed} comprimé${c.missed>1?'s':''} non coché${c.missed>1?'s':''}</b> dans cette plaquette. En cas d'oubli réel, suis la notice ; des saignements peuvent arriver plus tôt.</p>`;
+  if(a.length)h+=`<p style="margin:0">D'habitude à ce moment de ton cycle : <b>${a.map(x=>esc(x.toLowerCase())).join(', ')}</b>.</p>`;
+  if(b.length)h+=`<p style="margin:4px 0 0" class="muted">Demain, souvent : ${b.map(x=>esc(x.toLowerCase())).join(', ')}.</p>`;
+  el.hidden=!h;el.innerHTML=h?'<h3 style="margin-bottom:8px">Selon tes cycles passés</h3>'+h:'';
+}
+function renderLearn(c){
+  const R=[];const row=(k,v)=>R.push(`<div class="set" style="grid-template-columns:minmax(0,1fr) auto"><span>${k}</span><b style="text-align:right">${v}</b></div>`);
+  if(c.mode==='pill'||c.mode==='cont'){
+    if(c.mode==='pill'){row('Début des saignements',c.offN?`${c.off<=0?'avant la pause':c.off+'<sup>e</sup> jour de pause'}`:'3<sup>e</sup> jour de pause (habituel)');
+      row('Appris sur',c.offN?`${c.offN} plaquette${c.offN>1?'s':''}`:'pas encore de données');
+      row('Durée des saignements',`${c.pavg} j`);
+      if(c.offErr!=null)row('Précision passée',`± ${num(Math.max(0.5,c.offErr).toFixed(1))} j`)}
+    else row('Prise continue','saignements non prévisibles');
+  }else if(c.lens.length){
+    const mn=Math.min(...c.lens.slice(-6)),mx=Math.max(...c.lens.slice(-6)),rg=mx-mn;
+    row('Cycle personnel',`${c.avg} j <span class="muted" style="font-weight:400">(${mn} à ${mx})</span>`);
+    row('Régularité',rg<=3?'régulier':rg<=7?'un peu variable':'irrégulier');
+    row('Précision des prévisions',c.mae!=null?`± ${num(c.mae.toFixed(1))} j`:'après 3 cycles');
+    row('Après l\'ovulation',c.lutN?`${c.luteal} j (mesuré sur ${c.lutN})`:'13 j (moyenne)');
+  }else row('Cycles notés','pas encore assez');
+  row('Durée des règles',`${c.pavg} j`);
+  const pat=symPat(c.starts);
+  Object.entries(pat).forEach(([x,v])=>row(esc(x),v.days.length===1?relLab(v.days[0]):`${relLab(v.days[0])} → ${relLab(v.days[v.days.length-1])}`));
+  const nC=c.mode==='pill'?c.offN:c.lens.length,conf=nC>=6?'élevée':nC>=3?'moyenne':'faible';
+  $('#learn').innerHTML=`<h3>Ce que l'appli a appris</h3><p class="muted small" style="margin:4px 0 8px">Fiabilité ${conf} · J1 = premier jour des règles.</p>`+R.join('')+(nC<3?'<p class="muted small" style="margin:10px 0 0">Plus elle note de cycles (même passés, depuis le calendrier), plus les prévisions deviennent les siennes.</p>':'');
+}
+function pillState(P,log,time,s,now){
+  if(!P)return'off';if(!P.toTake)return'pause';if(log[s])return'ok';
+  return s<today()||(s===today()&&now>=time)?'late':'wait';
+}
+function renderPillCard(){
+  const el=$('#pillCard'),P=pillToday(),t=today();
+  if(!S.pill.on){el.innerHTML='<div class="pill"><div class="bl">+</div><div><p class="t">Suivi de pilule</p><p class="muted">Active-le dans Réglages pour cocher ta prise et avoir un rappel.</p></div></div>';return}
+  if(!P){el.innerHTML='<p class="muted" style="margin:0">Indique la date du 1er comprimé de ta plaquette dans Réglages.</p>';return}
+  const st=pillState(P,S.pill.log,S.pill.time,t,hm());
+  const T=TYPES[S.pill.type];
+  let title,sub,btn='';
+  if(st==='pause'){const r=add(pd(P.packStart),28);title='Semaine d\'arrêt';sub=`Nouvelle plaquette le ${JOURS[r.getDay()]} ${fmt(ymd(r))}`}
+  else if(st==='ok'){title=`Prise à ${S.pill.log[t]}`;sub=`Comprimé ${P.day} sur ${T.take}`;btn='<button class="big" id="pUndo" style="background:var(--bg)">Annuler</button>'}
+  else{title=st==='late'?'Pas encore prise':'À prendre à '+S.pill.time;sub=st==='late'?`Prévue à ${S.pill.time} · comprimé ${P.day}`:`Comprimé ${P.day} sur ${T.take}`;btn='<button class="big go" id="pTake">J\'ai pris ma pilule</button>'}
+  let strip='';
+  for(let k=6;k>=0;k--){const s=ymd(add(new Date(),-k)),Q=pillAt(S.pill,s);const cl=!Q||!Q.toTake?'p':S.pill.log[s]?'y':k===0?'':'n';strip+=`<div><i class="${cl}"></i>${JOURS[pd(s).getDay()].slice(0,2)}</div>`}
+  el.innerHTML=`<div class="pill ${st}"><div class="bl">${st==='ok'?'✓':P.day}</div><div><p class="t">${esc(title)}</p><p class="muted">${esc(sub)}</p></div></div>${btn}<div class="strip">${strip}</div>`;
+  const tk=$('#pTake');if(tk)tk.onclick=()=>{S.pill.log[t]=hm();save();renderAll()};
+  const un=$('#pUndo');if(un)un.onclick=()=>{delete S.pill.log[t];save();renderAll()};
+}
+$('#bPer').onclick=()=>{const t=today();if(S.periods[t])delete S.periods[t];else S.periods[t]={f:1};save();renderAll()};
+$('#bGo').onclick=()=>{location.hash='seance'};
+
+/* --- Calendrier --- */
+let cm=new Date();cm.setDate(1);
+function renderCal(){
+  const c=cyc(),t=today(),y=cm.getFullYear(),m=cm.getMonth();
+  $('#cm').textContent=cap(MOIS[m])+' '+y;
+  const off=(new Date(y,m,1).getDay()+6)%7,nd=new Date(y,m+1,0).getDate(),ses=new Set(S.sessions.map(e=>e.date));
+  let h=['L','M','M','J','V','S','D'].map(d=>`<div class="dn">${d}</div>`).join('');
+  for(let i=0;i<off;i++)h+='<span class="d out"></span>';
+  for(let d=1;d<=nd;d++){
+    const s=y+'-'+p2(m+1)+'-'+p2(d),cl=['d'];
+    if(S.periods[s])cl.push('per');else if(c.pred.has(s))cl.push('pred');else if(c.fert.has(s)&&s>=t)cl.push('fer');
+    if(s===t)cl.push('td');
+    h+=`<button class="${cl.join(' ')}" data-d="${s}" aria-label="${d} ${MOIS[m]}${S.periods[s]?', règles':''}">${d}${ses.has(s)?'<span class="dot"></span>':''}${S.pill.log[s]?'<span class="pl"></span>':''}</button>`;
+  }
+  $('#cal').innerHTML=h;
+  const nx=c.next?fmtS(c.next):'—';
+  $('#cst').innerHTML=c.mode==='pill'||c.mode==='cont'
+    ?`<div><b>28</b><span>jours par plaquette</span></div><div><b>${c.pavg}</b><span>jours de règles</span></div><div><b>${esc(nx)}</b><span>prochains saignements</span></div>`
+    :`<div><b>${c.avg}</b><span>jours de cycle${c.lens.length?'':' (réglage)'}</span></div><div><b>${c.pavg}</b><span>jours de règles</span></div><div><b>${esc(nx)}</b><span>prochaines règles</span></div>`;
+  renderLearn(c);
+  $('#crange').textContent=c.mode==='nat'?(c.lens.length?`Fourchette probable : du ${fmt(c.lo)} au ${fmt(c.hi)}${c.ov?', affinée par l\'ovulation repérée':`, d'après ${c.lens.length} cycle${c.lens.length>1?'s':''} noté${c.lens.length>1?'s':''}`}.`:'Note au moins deux débuts de règles pour une prévision personnelle.'):c.mode==='pill'?(c.lo!==c.hi?`Fourchette probable : du ${fmt(c.lo)} au ${fmt(c.hi)}, calée sur ta plaquette.`:'Prévision calée sur ta plaquette et tes saignements passés.'):c.mode==='cont'?'En prise continue, les saignements ne sont pas prévisibles : note-les quand ils arrivent.':'';
+}
+$('#cp').onclick=()=>{cm.setMonth(cm.getMonth()-1);renderCal()};
+$('#cn').onclick=()=>{cm.setMonth(cm.getMonth()+1);renderCal()};
+$('#cal').onclick=e=>{const b=e.target.closest('[data-d]');if(b)openDay(b.dataset.d)};
+let dDay=null,dFlow=1,dSym=[];
+const chipH=(arr,sel,attr)=>arr.map((x,i)=>`<button type="button" class="chip" data-${attr}="${i}" aria-pressed="${sel(x,i)}">${esc(x)}</button>`).join('');
+function drawDay(){$('#dFl').style.display=$('#dP').checked?'block':'none';$('#dFlx').innerHTML=chipH(FLOW,(x,i)=>i===dFlow,'fl');$('#dSy').innerHTML=chipH(SYM,x=>dSym.includes(x),'sy')}
+function openDay(s){
+  dDay=s;const p=S.periods[s];dFlow=p?(p.f??1):1;dSym=(S.sym[s]||[]).slice();
+  const d=pd(s);$('#dT').textContent=cap(JOURS[d.getDay()])+' '+fmt(s);
+  $('#dP').checked=!!p;const Q=pillAt(S.pill,s);
+  const nf=Math.max(0,cyc().pavg-1);$('#dFillL').style.display=!p&&!S.periods[ymd(add(d,-1))]&&nf&&s<today()?'flex':'none';$('#dFill').checked=false;$('#dFillT').textContent=`Ajouter aussi les ${nf} jours suivants`;
+  $('#dOv').style.display=S.pill.on?'none':'block';$('#dLh').checked=!!S.lh[s];$('#dTmp').value=S.temp[s]!=null?num(S.temp[s]):'';$('#dPillL').style.display=Q&&Q.toTake&&s<=today()?'flex':'none';$('#dPill').checked=!!S.pill.log[s];
+  const n=S.sessions.filter(e=>e.date===s);$('#dSe').textContent=n.length?`${n.length} séance${n.length>1?'s':''} ce jour-là.`:'';
+  drawDay();$('#sheet').classList.add('on');
+}
+$('#dP').onchange=drawDay;
+$('#dFlx').onclick=e=>{const b=e.target.closest('[data-fl]');if(b){dFlow=+b.dataset.fl;drawDay()}};
+$('#dSy').onclick=e=>{const b=e.target.closest('[data-sy]');if(!b)return;const x=SYM[+b.dataset.sy];dSym=dSym.includes(x)?dSym.filter(y=>y!==x):dSym.concat(x);drawDay()};
+const closeDay=()=>$('#sheet').classList.remove('on');
+$('#dC').onclick=closeDay;$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeDay()};
+$('#dF').onsubmit=e=>{e.preventDefault();
+  if($('#dP').checked){S.periods[dDay]={f:dFlow};if($('#dFillL').style.display!=='none'&&$('#dFill').checked){const n=Math.max(0,cyc().pavg-1);for(let i=1;i<=n;i++){const x=ymd(add(pd(dDay),i));if(x<=today()&&!S.periods[x])S.periods[x]={f:i<2?2:1}}}}else delete S.periods[dDay];
+  if(!S.pill.on){if($('#dLh').checked)S.lh[dDay]=true;else delete S.lh[dDay];const tv=parseFloat($('#dTmp').value.replace(',','.'));if(tv>=34&&tv<=42)S.temp[dDay]=Math.round(tv*100)/100;else delete S.temp[dDay]}
+  if(dSym.length)S.sym[dDay]=dSym;else delete S.sym[dDay];
+  if($('#dPillL').style.display!=='none'){if($('#dPill').checked){if(!S.pill.log[dDay])S.pill.log[dDay]=dDay===today()?hm():S.pill.time}else delete S.pill.log[dDay]}
+  save();closeDay();renderAll()};
+
+/* --- Séance --- */
+let tSize=1,tDur=10,run=false,el=0,tick=null,bt=null,phase=0;
+function drawSetup(){
+  const n=+S.set.sizes;if(tSize>n)tSize=n;
+  $('#tSize').innerHTML=Array.from({length:n},(_,i)=>`<button class="chip" data-s="${i+1}" aria-pressed="${tSize===i+1}">${i+1}</button>`).join('');
+  $('#tDur').innerHTML=[5,10,15,20].map(d=>`<button class="chip" data-m="${d}" aria-pressed="${tDur===d}">${d} min</button>`).join('');
+  $('#tEl').textContent=p2(Math.floor(el/60))+':'+p2(el%60);$('#tPr').style.width=Math.min(100,el/(tDur*60)*100)+'%';
+}
+$('#tSize').onclick=e=>{const b=e.target.closest('[data-s]');if(b){tSize=+b.dataset.s;drawSetup()}};
+$('#tDur').onclick=e=>{const b=e.target.closest('[data-m]');if(b){tDur=+b.dataset.m;drawSetup()}};
+function breathe(){phase=phase?0:1;$('#b1').className=phase?'in':'out';$('#tPh').textContent=phase?'Inspire…':'Expire, relâche…';bt=setTimeout(breathe,phase?4000:6000)}
+function stop(){run=false;clearInterval(tick);clearTimeout(bt);$('#b1').className='out';$('#tPh').textContent=el?'En pause':'Respire calmement';$('#tGo').textContent=el?'Reprendre':'Démarrer'}
+$('#tGo').onclick=()=>{if(run){stop();return}run=true;$('#tGo').textContent='Pause';phase=0;breathe();
+  tick=setInterval(()=>{el++;drawSetup();if(el===tDur*60){$('#tPh').textContent='Durée atteinte, termine quand tu veux';try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}},1000)};
+$('#tEnd').onclick=()=>{stop();openForm(null)};
+let fSize=1,fRes=[],fEta=[],editId=null;
+function drawForm(){
+  $('#fS').innerHTML=Array.from({length:Math.max(+S.set.sizes,fSize)},(_,i)=>`<button type="button" class="chip" data-s="${i+1}" aria-pressed="${fSize===i+1}">${i+1}</button>`).join('');
+  $('#fR').innerHTML=chipH(RES,x=>fRes.includes(x),'r');$('#fE').innerHTML=chipH(ETA,x=>fEta.includes(x),'e');
+  $('#vP').textContent=$('#fP').value;$('#vA').textContent=$('#fA').value;
+}
+function openForm(id){
+  const e=id?S.sessions.find(x=>x.id===id):null;editId=e?e.id:null;
+  $('#fT').textContent=e?'Modifier la séance':'Noter la séance';
+  $('#fD').value=e?e.date:today();$('#fH').value=e?(e.time||''):hm();
+  fSize=e?+e.size:tSize;$('#fM').value=e?e.dur:Math.max(1,Math.round(el/60));
+  $('#fP').value=e?e.pain:0;$('#fA').value=e?e.anx:0;fRes=e?(e.res||[]).slice():[];fEta=e?(e.eta||[]).slice():[];$('#fN').value=e?(e.note||''):'';
+  $('#fX').hidden=!e;$('#fX').textContent='Supprimer cette séance';
+  drawForm();$('#sTimer').hidden=true;$('#sForm').hidden=false;if(location.hash!=='#seance')location.hash='seance';window.scrollTo(0,0);
+}
+function closeForm(){$('#sForm').hidden=true;$('#sTimer').hidden=false;editId=null}
+$('#fS').onclick=e=>{const b=e.target.closest('[data-s]');if(b){fSize=+b.dataset.s;drawForm()}};
+$('#fR').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const x=RES[+b.dataset.r];fRes=fRes.includes(x)?fRes.filter(y=>y!==x):fRes.concat(x);drawForm()};
+$('#fE').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const x=ETA[+b.dataset.e];fEta=fEta.includes(x)?fEta.filter(y=>y!==x):fEta.concat(x);drawForm()};
+$('#fP').oninput=drawForm;$('#fA').oninput=drawForm;$('#fC').onclick=closeForm;
+$('#fX').onclick=()=>{const b=$('#fX');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Toucher encore pour confirmer';setTimeout(()=>{b.dataset.c='';b.textContent='Supprimer cette séance'},4000);return}
+  b.dataset.c='';S.sessions=S.sessions.filter(x=>x.id!==editId);save();closeForm();renderAll();location.hash='progres'};
+$('#sForm').onsubmit=e=>{e.preventDefault();
+  const o={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$('#fD').value||today(),time:$('#fH').value,size:fSize,dur:Math.max(0,+$('#fM').value||0),pain:+$('#fP').value,anx:+$('#fA').value,res:fRes,eta:fEta,note:$('#fN').value.trim()};
+  const i=S.sessions.findIndex(x=>x.id===o.id);if(i>=0)S.sessions[i]=o;else{S.sessions.push(o);el=0}
+  save();closeForm();renderAll();location.hash='progres'};
+
+/* --- Progrès --- */
+const ch=$('#ch');
+function drawChart(){
+  const W=ch.clientWidth,H=ch.clientHeight;if(!W)return;
+  const L=S.sessions.slice().sort(cmp).slice(-20);
+  if(L.length<2){ch.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)" font-size="14">Le graphique apparaît après deux séances</text>`;return}
+  const sm=W<520,pl=26,pr=10,pt=12,pb=30,iw=W-pl-pr,ih=H-pt-pb,x=i=>pl+i*iw/(L.length-1),y=v=>pt+ih-v/10*ih;
+  let g='';for(const v of[0,5,10])g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}</text>`;
+  const path=k=>'M'+L.map((e,i)=>x(i).toFixed(1)+','+y(+e[k]).toFixed(1)).join('L');
+  g+=`<path d="${path('anx')}" fill="none" stroke="var(--vio)" stroke-width="2" stroke-dasharray="5 4"/><path d="${path('pain')}" fill="none" stroke="var(--red)" stroke-width="2.5"/>`;
+  L.forEach((e,i)=>{g+=`<circle cx="${x(i)}" cy="${y(+e.pain)}" r="3.5" fill="var(--red)"/>`;if(!sm||i%2===0||i===L.length-1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${esc(e.size)}</text>`});
+  ch.innerHTML=g;
+}
+const ro=new ResizeObserver(drawChart);ro.observe(ch);
+function renderProg(){
+  const L=S.sessions.slice().sort(cmp),t=today(),r5=L.slice(-5),p5=L.slice(-10,-5);
+  const a=avgOf(r5.map(e=>+e.pain)),b=avgOf(p5.map(e=>+e.pain)),cur=r5.length?Math.max(...r5.map(e=>+e.size)):null;
+  const tr=a!=null&&b!=null?(a<b-0.4?', en baisse':a>b+0.4?', en hausse':', stable'):'';
+  $('#pst').innerHTML=`<div><b>${L.length}</b><span>séances</span></div><div><b>${cur??'—'}</b><span>taille actuelle</span></div><div><b>${a!=null?num(a.toFixed(1)):'—'}</b><span>douleur moyenne${tr}</span></div>`;
+  drawChart();
+  const g=+S.set.goal,mw=monday(t),cols=[];
+  for(let k=7;k>=0;k--){const ws=ymd(add(pd(mw),-7*k)),we=ymd(add(pd(ws),7));cols.push(L.filter(e=>e.date>=ws&&e.date<we).length)}
+  const mx=Math.max(g,...cols);
+  $('#wks').innerHTML=cols.map(n=>`<div><i class="${n>=g?'':'g'}" style="height:${n/mx*70}px"></i>${n}</div>`).join('');
+  $('#wkg').textContent=`Objectif : ${g} par semaine (barres foncées : atteint). Huit dernières semaines, la plus récente à droite.`;
+  const st=cyc().starts,G={p:[],a:[],o:[]};L.forEach(e=>G[phaseOf(e.date,st)].push(+e.pain));
+  const NM={p:'Pendant les règles',a:'Les 5 jours avant',o:'Le reste du cycle'},ok=Object.keys(G).filter(k=>G[k].length>=2);
+  let ih='<h3>Ton cycle et tes séances</h3>';
+  if(ok.length>=2){const best=ok.reduce((x,y)=>avgOf(G[y])<avgOf(G[x])?y:x);
+    ih+=ok.map(k=>`<div class="set" style="grid-template-columns:minmax(0,1fr) auto"><span>${NM[k]} <span class="muted small">(${G[k].length} séances)</span></span><b>${num(avgOf(G[k]).toFixed(1))}/10</b></div>`).join('')+`<p class="small" style="margin:8px 0 0">Tes séances sont en général les plus confortables : <b>${NM[best].toLowerCase()}</b>.</p>`}
+  else ih+='<p class="muted" style="margin:8px 0 0">Avec quelques séances à différents moments du cycle, tu verras ici quand elles sont le plus confortables pour toi.</p>';
+  $('#ins').innerHTML=ih;
+  $('#hl').innerHTML=L.length?L.slice(-30).reverse().map(e=>`<li><button data-id="${esc(e.id)}"><span class="sz">${esc(e.size)}</span><span><b>${esc(fmt(e.date))}</b><br><span class="muted small">${esc(e.dur)} min${e.note?' · '+esc(e.note.slice(0,40))+(e.note.length>40?'…':''):''}</span></span><em>douleur ${esc(e.pain)} · tension ${esc(e.anx)}</em></button></li>`).join(''):'<li class="muted" style="padding:10px 0;border:0">Aucune séance notée pour l\'instant.</li>';
+}
+$('#hl').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openForm(b.dataset.id)};
+
+/* --- Réglages --- */
+$('#pT').innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${esc(v.lab)}</option>`).join('');
+const SETS=[['sN','sizes',2,10],['sG','goal',1,14],['sC','cycleLen',18,50],['sP','perLen',1,10]];
+function renderSet(){
+  SETS.forEach(([id,k])=>{if(document.activeElement!==$('#'+id))$('#'+id).value=S.set[k]});
+  $('#pOn').checked=S.pill.on;$('#pBox').style.display=S.pill.on?'block':'none';$('#pT').value=S.pill.type;$('#pS').value=S.pill.start;$('#pH').value=S.pill.time;
+  $('#shP').checked=S.share.pill;$('#shN').checked=S.share.next;$('#rH1').textContent=$('#rH2').textContent=S.pill.time;
+}
+SETS.forEach(([id,k,lo,hi])=>{$('#'+id).onchange=()=>{const v=Math.round(+$('#'+id).value);if(v>=lo&&v<=hi){S.set[k]=v;save();renderAll()}else $('#'+id).value=S.set[k]}});
+$('#pOn').onchange=()=>{S.pill.on=$('#pOn').checked;if(S.pill.on&&!S.pill.start)S.pill.start=today();save();renderAll()};
+$('#pT').onchange=()=>{S.pill.type=$('#pT').value;save();renderAll()};
+$('#pS').onchange=()=>{if($('#pS').value){S.pill.start=$('#pS').value;save();renderAll()}};
+$('#pH').onchange=()=>{if($('#pH').value){S.pill.time=$('#pH').value;save();renderAll()}};
+$('#shP').onchange=()=>{S.share.pill=$('#shP').checked;save()};
+$('#shN').onchange=()=>{S.share.next=$('#shN').checked;save()};
+function ics(){
+  const P=pillToday(),[hh,mm]=S.pill.time.split(':'),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',t=today();
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Carnet intime//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  const ev=(d,count,i)=>L.push('BEGIN:VEVENT',`UID:pilule-${d}-${i}@carnet`,`DTSTAMP:${st}`,`DTSTART:${d.replace(/-/g,'')}T${hh}${mm}00`,'DURATION:PT5M',`RRULE:FREQ=DAILY;COUNT=${count}`,'SUMMARY:Prendre la pilule','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Prendre la pilule','TRIGGER:PT0M','END:VALARM','END:VEVENT');
+  if(P.take===28)ev(t,365,0);
+  else for(let k=0;k<14;k++){const ps=ymd(add(pd(P.packStart),28*k)),off=Math.max(0,diff(ps,t));if(off<P.take)ev(ymd(add(pd(ps),off)),P.take-off,k)}
+  L.push('END:VCALENDAR');return L.join('\r\n');
+}
+$('#bIcs').onclick=()=>{
+  const m=$('#icsMsg');if(!pillToday()){m.textContent='Indique d\'abord la date du 1er comprimé.';return}
+  try{const u=URL.createObjectURL(new Blob([ics()],{type:'text/calendar'})),a=document.createElement('a');a.href=u;a.download='rappel-pilule.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+    m.textContent='Choisis « Ajouter tout » au calendrier. À refaire si tu changes d\'heure ou de plaquette.'}
+  catch(e){m.textContent='Impossible sur cet appareil : utilise plutôt l\'alarme.'}
+};
+const msg=t=>{$('#dMsg').textContent=t};
+$('#bCp').onclick=()=>{const txt=JSON.stringify(S);navigator.clipboard.writeText(txt).then(()=>msg('Sauvegarde copiée. Colle-la dans tes notes pour la garder.'),()=>{$('#rT').value=txt;$('#rT').select();msg('Copie automatique refusée : le texte est sélectionné ci-dessus, copie-le à la main.')})};
+$('#bRs').onclick=()=>{try{const o=JSON.parse($('#rT').value);if(!o||!Array.isArray(o.sessions)||typeof o.periods!=='object')throw 0;S=norm(o);save();$('#rT').value='';msg('Sauvegarde restaurée.');renderAll()}catch(e){msg('Ce texte n\'est pas une sauvegarde valide.')}};
+$('#bDel').onclick=()=>{const b=$('#bDel');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Toucher encore pour tout effacer définitivement';setTimeout(()=>{b.dataset.c='';b.textContent='Tout effacer'},4000);return}
+  b.dataset.c='';b.textContent='Tout effacer';S=norm(null);save();msg('Toutes les données ont été effacées.');renderAll()};
+
+/* --- Partage (Firebase) --- */
+const FBV='10.12.2',KS='carnet-intime-sync';
+let SY={config:null,id:null};try{SY=Object.assign(SY,JSON.parse(localStorage.getItem(KS))||{})}catch(e){}
+const saveSY=()=>{try{localStorage.setItem(KS,JSON.stringify(SY))}catch(e){}};
+const b64=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const deb64=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+const codeOf=()=>'CARNET-'+b64(JSON.stringify({c:SY.config,m:SY.id}));
+function readCode(txt){try{const m=String(txt).trim().match(/CARNET-([A-Za-z0-9_-]+)/);if(!m)return null;const o=JSON.parse(deb64(m[1]));if(!o.c||!o.c.projectId||!o.c.apiKey||!o.m||String(o.m).length<20)return null;return o}catch(e){return null}}
+function readCfg(txt){const c={},re=/["']?(\w+)["']?\s*:\s*["']([^"']+)["']/g;let m;while((m=re.exec(txt)))c[m[1]]=m[2];if(!c.apiKey||!c.projectId||!c.appId)return null;return Object.fromEntries(['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId'].filter(k=>c[k]).map(k=>[k,c[k]]))}
+const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');
+const RULES=`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /meutes/{meute} {
+      allow get, create, update: if meute.size() >= 20;
+      match /essais/{essai} {
+        allow read, create, update: if meute.size() >= 20;
+      }
+    }
+    match /carnets/{carnet} {
+      allow get, create, update: if carnet.size() >= 20;
+    }
+  }
+}`;
+let fb=null;
+async function fbConn(){
+  if(fb)return fb;if(!SY.config||!SY.id)return null;
+  const A=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`);
+  const F=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-firestore.js`);
+  const nom='carnet-'+SY.config.projectId,app=A.getApps().find(a=>a.name===nom)||A.initializeApp(SY.config,nom);
+  fb={F,db:F.getFirestore(app)};return fb;
+}
+const errLab=e=>{const c=(e&&e.code)||'';return c.includes('permission')?'Accès refusé : les règles Firestore ne sont pas à jour.':c.includes('unavailable')||!navigator.onLine?'Hors ligne : ce sera envoyé au retour du réseau.':'Partage impossible pour l\'instant.'};
+let pushing=Promise.resolve(),lastPush='';
+function shareDoc(){
+  const o={at:Date.now()};
+  if(S.share.pill&&S.pill.on&&S.pill.start){const log={};for(let k=0;k<14;k++){const s=ymd(add(new Date(),-k));if(S.pill.log[s])log[s]=S.pill.log[s]}o.pill={type:S.pill.type,start:S.pill.start,time:S.pill.time,log}}
+  if(S.share.next){const c=cyc();if(c.next)o.next={date:c.next,lo:c.lo,hi:c.hi,mode:c.mode}}
+  return o;
+}
+function pushShare(force){
+  if(role==='partenaire'||!SY.id)return;
+  const o=shareDoc(),key=JSON.stringify({p:o.pill||null,n:o.next||null});
+  if(key===lastPush&&!force)return;lastPush=key;
+  pushing=pushing.then(fbConn).then(c=>{if(!c)throw{};return c.F.setDoc(c.F.doc(c.db,'carnets',SY.id),o)})
+    .then(()=>{$('#shMsg').textContent=o.pill||o.next?'Partage à jour.':'Relié. Rien n\'est partagé pour l\'instant.'},e=>{lastPush='';$('#shMsg').textContent=errLab(e)});
+  return pushing;
+}
+function renderShare(){
+  const linked=!!(SY.id&&role!=='partenaire');$('#shLink').hidden=linked;$('#shOpts').hidden=!linked;
+  $('#toPart').hidden=!(SY.id&&SY.mine);
+}
+$('#bLink').onclick=()=>{const o=readCode($('#shCode').value);if(!o){$('#shMsg').textContent='Ce code n\'est pas valide.';return}
+  SY={config:o.c,id:String(o.m),mine:false};saveSY();fb=null;$('#shCode').value='';renderShare();pushShare(true)};
+$('#bUnlink').onclick=async()=>{S.share.pill=S.share.next=false;save();await pushShare(true);SY={config:null,id:null};saveSY();fb=null;renderSet();renderShare();$('#shMsg').textContent='Partage arrêté.'};
+$('#rules').textContent=RULES;
+$('#bRules').onclick=()=>navigator.clipboard.writeText(RULES).then(()=>{$('#cfgMsg').textContent='Règles copiées.'},()=>{});
+$('#bCfg').onclick=()=>{const c=readCfg($('#cfgT').value);if(!c){$('#cfgMsg').textContent='Configuration incomplète : il faut apiKey, projectId et appId.';return}
+  SY={config:c,id:newId(),mine:true};saveSY();fb=null;$('#cfgT').value='';setRole('partenaire')};
+$('#bCopyCode').onclick=()=>navigator.clipboard.writeText(codeOf()).then(()=>{$('#codeMsg').textContent='Code copié.'},()=>{$('#codeMsg').textContent=codeOf()});
+$('#bSendCode').onclick=()=>{const url=location.origin+location.pathname+'#'+codeOf();if(navigator.share)navigator.share({title:'Carnet',text:'Pour partager ta pilule avec moi : ouvre ce lien, ajoute l\'appli à l\'écran d\'accueil, puis Réglages › Partager avec mon compagnon et colle ce code :\n'+codeOf(),url}).catch(()=>{});else $('#bCopyCode').click()};
+let unsub=null,lastDoc;
+async function partnerView(){
+  $('#pvCode').hidden=!(SY.id&&SY.mine);
+  if(unsub)return;
+  if(!SY.id){$('#pvBox').className='pv';$('#pvBox').innerHTML='<div class="bl">–</div><h2>Pas encore relié</h2><p class="muted">Configure le partage dans Réglages › Je suis le compagnon.</p>';return}
+  const to=setTimeout(()=>{$('#pvBox').innerHTML='<div class="bl">…</div><h2>Pas de réponse</h2><p class="muted">Vérifie ta connexion.</p>'},10000);
+  try{const c=await fbConn();unsub=c.F.onSnapshot(c.F.doc(c.db,'carnets',SY.id),sn=>{clearTimeout(to);drawPartner(sn.exists()?sn.data():null)},e=>{clearTimeout(to);$('#pvBox').innerHTML='<div class="bl">!</div><h2>Lecture impossible</h2><p class="muted"></p>';$('#pvBox p').textContent=errLab(e)})}
+  catch(e){clearTimeout(to);fb=null;$('#pvBox').innerHTML='<div class="bl">!</div><h2>Connexion impossible</h2><p class="muted">Vérifie la configuration Firebase.</p>'}
+}
+setInterval(()=>{if(lastDoc!==undefined&&document.querySelector('section[data-v=partage].on'))drawPartner(lastDoc)},60000);
+function drawPartner(d){
+  lastDoc=d;const box=$('#pvBox'),t=today(),now=hm();
+  if(!d||(!d.pill&&!d.next)){box.className='pv';box.innerHTML='<div class="bl">–</div><h2>Rien de partagé</h2><p class="muted">Elle peut choisir quoi partager dans Réglages de son carnet.</p>';$('#pvNext').hidden=$('#pvWeek').hidden=true;$('#pvUp').textContent='';return}
+  if(d.pill){
+    const pill=Object.assign({on:true},d.pill),log=d.pill.log&&typeof d.pill.log==='object'?d.pill.log:{},P=pillAt(pill,t),time=String(d.pill.time||'');
+    const st=pillState(P,log,time,t,now);
+    const H={ok:['✓','Pilule prise',`à ${log[t]}`],late:['!','Pas encore prise',`Prévue à ${time}. Un petit message peut aider.`],wait:['…','Pas encore l\'heure',`Prise prévue à ${time}`],pause:['–','Semaine d\'arrêt','Pas de comprimé aujourd\'hui'],off:['?','Plaquette non renseignée','']}[st];
+    box.className='pv '+st;box.innerHTML=`<div class="bl"></div><h2></h2><p class="muted"></p>`;
+    box.querySelector('.bl').textContent=H[0];box.querySelector('h2').textContent=H[1];box.querySelector('p').textContent=H[2];
+    let strip='';for(let k=6;k>=0;k--){const s=ymd(add(new Date(),-k)),Q=pillAt(pill,s);const cl=!Q||!Q.toTake?'p':log[s]?'y':k===0?'':'n';strip+=`<div><i class="${cl}"></i>${JOURS[pd(s).getDay()].slice(0,2)}</div>`}
+    $('#pvWeek').hidden=false;$('#pvWeek').innerHTML='<h3>7 derniers jours</h3><div class="strip">'+strip+'</div>';
+  }else{box.className='pv';box.innerHTML='<div class="bl">–</div><h2>Pilule non partagée</h2><p class="muted"></p>';$('#pvWeek').hidden=true}
+  const n=d.next;
+  if(n&&n.date&&/^\d{4}-\d\d-\d\d$/.test(n.date)){const l=diff(t,n.date);$('#pvNext').hidden=false;
+    $('#pvNext').innerHTML='<h3>Prochaines règles</h3><p style="margin:6px 0 0"></p>';
+    $('#pvNext p').textContent=(l>0?`Dans ${l} jour${l>1?'s':''}, `:l===0?'Prévues aujourd\'hui, ':'Prévues il y a '+(-l)+' j, ')+(n.lo&&n.hi&&n.lo!==n.hi&&n.mode==='nat'?`entre le ${fmt(n.lo)} et le ${fmt(n.hi)}`:`vers le ${fmt(n.date)}`)+'.';}
+  else $('#pvNext').hidden=true;
+  const ago=Math.round((Date.now()-(+d.at||0))/60000);$('#pvUp').textContent=d.at?`Mis à jour ${ago<1?'à l\'instant':ago<60?'il y a '+ago+' min':'il y a '+Math.round(ago/60)+' h'}.`:'';
+}
+
+/* --- Navigation --- */
+const VIEWS=['aujourdhui','cycle','seance','progres','reglages','partage'],TITLES={aujourdhui:'Aujourd\'hui',cycle:'Calendrier',seance:'Séance',progres:'Progrès',reglages:'Réglages',partage:'Elle a partagé'};
+let role='carnet';try{role=localStorage.getItem(KR)||'carnet'}catch(e){}
+function setRole(r){role=r;try{localStorage.setItem(KR,r)}catch(e){}location.hash=r==='partenaire'?'partage':'aujourdhui';route()}
+function route(){
+  let v=location.hash.slice(1);if(!VIEWS.includes(v))v=role==='partenaire'?'partage':'aujourdhui';
+  if(role==='partenaire'&&v!=='partage')v='partage';
+  document.body.classList.toggle('partner',v==='partage');
+  document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));
+  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  $('#htitle').textContent=TITLES[v];
+  if(v==='progres')drawChart();if(v==='partage')partnerView();
+}
+$('#toCarnet').onclick=()=>{setRole('carnet');renderShare()};$('#toPart').onclick=()=>setRole('partenaire');
+function renderAll(){const d=new Date();$('#hdate').textContent=JOURS[d.getDay()]+' '+fmt(today());renderToday();renderCal();drawSetup();renderProg();renderSet()}
+window.addEventListener('hashchange',route);
+setInterval(()=>{if(!run)renderToday()},60000);
+{const inv=readCode(decodeURIComponent(location.hash.slice(1)));if(inv){role='carnet';try{localStorage.setItem(KR,'carnet')}catch(e){}$('#shCode').value=decodeURIComponent(location.hash.slice(1));history.replaceState(null,'',location.pathname+'#reglages')}}
+renderAll();renderShare();route();
+
+if(SY.id&&role!=='partenaire'&&(S.share.pill||S.share.next))pushShare(true);
+window.addEventListener('online',()=>{lastPush='';pushShare()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();if(!SY.mine)pushShare()}});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
