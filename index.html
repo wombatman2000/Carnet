@@ -305,8 +305,13 @@ const K='carnet-intime-v1',KR='carnet-intime-role';
 const DEF_SET={v:2,diam:'',sizes:5,goal:3,cycleLen:28,perLen:5};
 const DEF_PILL={on:false,type:'21-7',start:'',time:'21:00',log:{}};
 const norm=o=>{o=o&&typeof o==='object'?o:{};const ob=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
-  return{ongoing:typeof o.ongoing==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.ongoing)?o.ongoing:null,periods:ob(o.periods),sym:ob(o.sym),lh:ob(o.lh),temp:ob(o.temp),sessions:Array.isArray(o.sessions)?o.sessions:[],set:Object.assign({},DEF_SET,{v:1},ob(o.set)),pill:Object.assign({},DEF_PILL,ob(o.pill),{log:ob(ob(o.pill).log)}),share:Object.assign({pill:false,next:false},ob(o.share))}};
-let S;try{S=norm(JSON.parse(localStorage.getItem(K)))}catch(e){S=norm(null)}
+  return{...o,savedAt:+o.savedAt||0,ongoing:typeof o.ongoing==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.ongoing)?o.ongoing:null,periods:ob(o.periods),sym:ob(o.sym),lh:ob(o.lh),temp:ob(o.temp),sessions:Array.isArray(o.sessions)?o.sessions:[],set:Object.assign({},DEF_SET,{v:1},ob(o.set)),pill:Object.assign({},DEF_PILL,ob(o.pill),{log:ob(ob(o.pill).log)}),share:Object.assign({pill:false,next:false},ob(o.share))}};
+let S,hadLS=false;try{const raw=localStorage.getItem(K);hadLS=!!raw;S=norm(JSON.parse(raw))}catch(e){S=norm(null)}
+/* Copie de secours dans IndexedDB : si le stockage principal est vidé, on récupère tout. */
+const idbP=new Promise(res=>{try{const r=indexedDB.open('carnet',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
+const idbSet=(k,v)=>idbP.then(db=>{if(db)try{db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}});
+const idbGet=k=>idbP.then(db=>new Promise(res=>{if(!db)return res(null);try{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}}));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if(S.set.v!==2){if(+S.set.sizes===6)S.set.sizes=5;if(+S.set.goal===4)S.set.goal=3;S.set.v=2}
 const $=s=>document.querySelector(s);
 let lsOk=true;try{localStorage.setItem(K+'-t','1');localStorage.removeItem(K+'-t')}catch(e){lsOk=false}
@@ -338,7 +343,7 @@ const RES=['Aucun inconfort','Pression','Tiraillement','Brûlure','Muscles qui s
 const ETA=['Respiration','Relaxation du périnée','Insertion','Maintien','Mouvements doux','Massage'];
 const TYPES={'21-7':{a:21,take:21,bleed:true,lab:'21 comprimés puis 7 jours d\'arrêt'},'21-7p':{a:21,take:28,bleed:true,lab:'21 actifs puis 7 placebos'},'24-4':{a:24,take:28,bleed:true,lab:'24 actifs puis 4 placebos'},'cont':{a:28,take:28,bleed:false,lab:'En continu, sans pause'}};
 
-const save=()=>{if(lsOk){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){$('#warn').style.display='block'}}pushShare()};
+const save=()=>{S.savedAt=Date.now();const j=JSON.stringify(S);if(lsOk){try{localStorage.setItem(K,j)}catch(e){$('#warn').style.display='block'}}idbSet(K,j);pushShare()};
 
 /* --- pilule --- */
 function pillAt(P,s){
@@ -742,7 +747,7 @@ const FBV='10.12.2',KS='carnet-intime-sync';
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');
 let SY={config:null,id:null};try{SY=Object.assign(SY,JSON.parse(localStorage.getItem(KS))||{})}catch(e){}
 if(SY.mine&&SY.id&&String(SY.id).length<20){SY.id=newId();try{localStorage.setItem(KS,JSON.stringify(SY))}catch(e){}}
-const saveSY=()=>{try{localStorage.setItem(KS,JSON.stringify(SY))}catch(e){}};
+const saveSY=()=>{const j=JSON.stringify(SY);try{localStorage.setItem(KS,j)}catch(e){}idbSet(KS,j)};
 const b64=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const deb64=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
 const codeOf=()=>'CARNET-'+b64(JSON.stringify({c:SY.config,m:SY.id}));
@@ -852,6 +857,10 @@ renderAll();renderShare();route();
 if(SY.id&&role!=='partenaire'&&(S.share.pill||S.share.next))pushShare(true);
 window.addEventListener('online',()=>{lastPush='';pushShare()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();if(!SY.mine)pushShare()}});
+Promise.all([idbGet(K),idbGet(KS)]).then(([a,b])=>{
+  try{if(a){const o=JSON.parse(a);if(!hadLS||(+o.savedAt||0)>(+S.savedAt||0)){S=norm(o);if(lsOk)try{localStorage.setItem(K,a)}catch(e){}renderAll()}}else if(hadLS)idbSet(K,JSON.stringify(S))}catch(e){}
+  try{if(b&&!SY.id){SY=Object.assign({config:null,id:null},JSON.parse(b));try{localStorage.setItem(KS,b)}catch(e){}renderShare()}else if(SY.id&&!b)idbSet(KS,JSON.stringify(SY))}catch(e){}
+});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
