@@ -79,7 +79,11 @@ section[data-v]{display:none}section[data-v].on{display:block}
   <div class="legend" id="leg"></div>
   <div class="card" id="fore" hidden></div>
   <div class="card" id="pillCard"></div>
-  <div class="row2"><button id="bPer">Règles aujourd'hui</button><button class="gv" id="bGo">Séance</button></div>
+  <div class="row2"><button id="bPer">Mes règles ont commencé</button><button class="gv" id="bGo">Séance</button></div>
+  <div class="card" id="endBox" hidden><h3>Dernier jour de règles ?</h3>
+    <div class="row2" style="margin-top:12px"><button id="endY" style="background:var(--bg)">Hier</button><button id="endT" style="background:var(--bg)">Aujourd'hui</button></div>
+    <button id="endX" style="width:100%;margin-top:8px;background:none;color:var(--mut)">Annuler</button></div>
+  <p class="small" id="longMsg" hidden style="color:var(--red);text-align:center;margin:10px 0 0"></p>
   <div class="card"><h3>Séances cette semaine</h3><div class="meter"><i id="wk"></i></div><div class="muted" id="wkt"></div></div>
 </div></section>
 
@@ -105,6 +109,7 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
   <div class="legend" style="margin-top:10px" id="leg2"></div>
   <div class="card"><h3>Noter des règles d'une date à une autre</h3>
     <div class="row2"><div><label class="f" for="rgA">Du</label><input type="date" id="rgA"></div><div><label class="f" for="rgB">Au</label><input type="date" id="rgB"></div></div>
+    <label class="sw" style="margin-top:8px">Toujours en cours <input type="checkbox" id="rgOn" style="accent-color:var(--red)"></label>
     <button class="big" id="rgGo" style="background:var(--red);color:#fff">Enregistrer ces règles</button>
     <p class="small muted" id="rgMsg" role="status" style="margin:8px 0 0">Pour des règles en cours, mets la date d'aujourd'hui comme fin : tu prolongeras jour par jour.</p></div>
   <div class="card"><div class="stats" id="cst"></div><p class="muted small" id="crange" style="text-align:center;margin:12px 0 0"></p></div>
@@ -285,7 +290,7 @@ const K='carnet-intime-v1',KR='carnet-intime-role';
 const DEF_SET={sizes:6,goal:4,cycleLen:28,perLen:5};
 const DEF_PILL={on:false,type:'21-7',start:'',time:'21:00',log:{}};
 const norm=o=>{o=o&&typeof o==='object'?o:{};const ob=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
-  return{periods:ob(o.periods),sym:ob(o.sym),lh:ob(o.lh),temp:ob(o.temp),sessions:Array.isArray(o.sessions)?o.sessions:[],set:Object.assign({},DEF_SET,ob(o.set)),pill:Object.assign({},DEF_PILL,ob(o.pill),{log:ob(ob(o.pill).log)}),share:Object.assign({pill:false,next:false},ob(o.share))}};
+  return{ongoing:typeof o.ongoing==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.ongoing)?o.ongoing:null,periods:ob(o.periods),sym:ob(o.sym),lh:ob(o.lh),temp:ob(o.temp),sessions:Array.isArray(o.sessions)?o.sessions:[],set:Object.assign({},DEF_SET,ob(o.set)),pill:Object.assign({},DEF_PILL,ob(o.pill),{log:ob(ob(o.pill).log)}),share:Object.assign({pill:false,next:false},ob(o.share))}};
 let S;try{S=norm(JSON.parse(localStorage.getItem(K)))}catch(e){S=norm(null)}
 const $=s=>document.querySelector(s);
 let lsOk=true;try{localStorage.setItem(K+'-t','1');localStorage.removeItem(K+'-t')}catch(e){lsOk=false}
@@ -350,7 +355,7 @@ function cyc(){
   const avg=Math.round(predLen(lens));
   const sdv=lens.length>=2?Math.sqrt(avgOf(lens.map(l=>(l-avgOf(lens))**2))):3;
   const spread=Math.min(7,Math.max(1,Math.round(mae!=null?mae:sdv)));
-  const pls=starts.map(bleedLen),pavg=pls.length?Math.round(median(pls.slice(-6))):+S.set.perLen;
+  const pls=starts.filter(x=>x!==S.ongoing).map(bleedLen),pavg=pls.length?Math.round(median(pls.slice(-6))):+S.set.perLen;
   const lut=[];pairs.forEach(([a,b])=>{const o=ovIn(a,b);if(o){const L=diff(o.d,b);if(L>=7&&L<=19)lut.push(L)}});
   const luteal=lut.length?Math.round(median(lut.slice(-6))):13;
   const last=starts[starts.length-1]||null,P=pillToday(),pred=new Set(),fert=new Set();
@@ -422,7 +427,10 @@ function renderToday(){
   if(c.mode==='pill')lg.push(['transparent','Sans comprimé']);
   $('#leg').innerHTML=$('#leg2').innerHTML=lg.map(([col,l])=>`<span><i style="background:${col};${col==='transparent'?'border:1.5px solid var(--line)':''}"></i>${l}</span>`).join('');
   renderPillCard();renderFore(c);
-  $('#bPer').textContent=S.periods[t]?'Retirer les règles du jour':'J\'ai mes règles';
+  $('#bPer').textContent=S.ongoing?'Mes règles sont finies':S.periods[t]?'Retirer les règles du jour':'Mes règles ont commencé';
+  $('#bPer').style.cssText=S.ongoing?'background:var(--red);color:#fff':'';
+  const od=S.ongoing?diff(S.ongoing,t)+1:0;$('#longMsg').hidden=od<=14;
+  if(od>14)$('#longMsg').textContent=`Tes règles sont notées depuis ${od-1} jours : sont-elles finies ? Si les saignements continuent, parles-en à ta sage-femme ou ton médecin.`;
   const ws=monday(t),cnt=S.sessions.filter(e=>e.date>=ws&&e.date<=t).length,g=+S.set.goal;
   $('#wk').style.width=Math.min(100,cnt/g*100)+'%';
   $('#wkt').textContent=`${cnt} sur ${g}`+(cnt>=g?' — objectif atteint, bravo.':'');
@@ -480,7 +488,23 @@ function renderPillCard(){
   const tk=$('#pTake');if(tk)tk.onclick=()=>{S.pill.log[t]=hm();save();renderAll()};
   const un=$('#pUndo');if(un)un.onclick=()=>{delete S.pill.log[t];save();renderAll()};
 }
-$('#bPer').onclick=()=>{const t=today();if(S.periods[t])delete S.periods[t];else S.periods[t]={f:1};save();renderAll()};
+function syncOngoing(){
+  if(!S.ongoing)return false;const t=today();if(S.ongoing>t){S.ongoing=null;return true}
+  let ch=false;const n=Math.min(diff(S.ongoing,t),14);
+  for(let i=0;i<=n;i++){const x=ymd(add(pd(S.ongoing),i));if(!S.periods[x]){S.periods[x]={f:i<2?2:1};ch=true}}return ch;
+}
+function endOngoing(last){
+  if(!S.ongoing)return;if(last<S.ongoing)last=S.ongoing;
+  for(let i=1;i<=20;i++){const x=ymd(add(pd(last),i));delete S.periods[x]}
+  S.ongoing=null;save();$('#endBox').hidden=true;renderAll();
+}
+$('#bPer').onclick=()=>{const t=today();
+  if(S.ongoing){$('#endBox').hidden=false;$('#endY').hidden=S.ongoing>=t;return}
+  if(S.periods[t]){delete S.periods[t];save();renderAll();return}
+  S.ongoing=t;S.periods[t]={f:2};save();renderAll()};
+$('#endY').onclick=()=>endOngoing(ymd(add(pd(today()),-1)));
+$('#endT').onclick=()=>endOngoing(today());
+$('#endX').onclick=()=>{$('#endBox').hidden=true};
 $('#bGo').onclick=()=>{location.hash='seance'};
 
 /* --- Calendrier --- */
@@ -506,8 +530,11 @@ function renderCal(){
   $('#crange').textContent=c.mode==='nat'?(c.lens.length?`Fourchette probable : du ${fmt(c.lo)} au ${fmt(c.hi)}${c.ov?', affinée par l\'ovulation repérée':`, d'après ${c.lens.length} cycle${c.lens.length>1?'s':''} noté${c.lens.length>1?'s':''}`}.`:'Note au moins deux débuts de règles pour une prévision personnelle.'):c.mode==='pill'?(c.lo!==c.hi?`Fourchette probable : du ${fmt(c.lo)} au ${fmt(c.hi)}, calée sur ta plaquette.`:'Prévision calée sur ta plaquette et tes saignements passés.'):c.mode==='cont'?'En prise continue, les saignements ne sont pas prévisibles : note-les quand ils arrivent.':'';
 }
 $('#rgGo').onclick=()=>{
-  const a=$('#rgA').value,b=$('#rgB').value||a,t=today(),m=$('#rgMsg');
+  const a=$('#rgA').value,t=today(),m=$('#rgMsg');
   if(!a){m.textContent='Indique au moins la date de début.';return}
+  if($('#rgOn').checked){if(a>t){m.textContent='La date de début est dans le futur.';return}if(diff(a,t)>=14){m.textContent='Début il y a plus de 14 jours : indique plutôt une date de fin.';return}
+    S.ongoing=a;syncOngoing();save();cm=pd(a);cm.setDate(1);renderAll();$('#rgA').value='';$('#rgOn').checked=false;$('#rgB').disabled=false;m.textContent=`Règles en cours depuis le ${fmt(a)}. Un jour s'ajoute chaque jour jusqu'à ce que tu indiques qu'elles sont finies.`;return}
+  const b=$('#rgB').value||a;
   if(b<a){m.textContent='La date de fin est avant la date de début.';return}
   if(a>t){m.textContent='La date de début est dans le futur.';return}
   const e=b>t?t:b,n=diff(a,e)+1;if(n>15){m.textContent='15 jours au maximum : vérifie les dates.';return}
@@ -515,6 +542,7 @@ $('#rgGo').onclick=()=>{
   save();cm=pd(a);cm.setDate(1);renderAll();$('#rgA').value=$('#rgB').value='';
   m.textContent=`Règles notées du ${fmt(a)} au ${fmt(e)} (${n} jour${n>1?'s':''}).`;
 };
+$('#rgOn').onchange=()=>{$('#rgB').disabled=$('#rgOn').checked;if($('#rgOn').checked)$('#rgB').value=''};
 $('#cp').onclick=()=>{cm.setMonth(cm.getMonth()-1);renderCal()};
 $('#cn').onclick=()=>{cm.setMonth(cm.getMonth()+1);renderCal()};
 $('#cal').onclick=e=>{const b=e.target.closest('[data-d]');if(b)openDay(b.dataset.d)};
@@ -537,6 +565,7 @@ $('#dSy').onclick=e=>{const b=e.target.closest('[data-sy]');if(!b)return;const x
 const closeDay=()=>$('#sheet').classList.remove('on');
 $('#dC').onclick=closeDay;$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeDay()};
 $('#dF').onsubmit=e=>{e.preventDefault();
+  if(!$('#dP').checked&&S.ongoing&&dDay>=S.ongoing){if(dDay===S.ongoing){S.ongoing=null}else{S.ongoing=null;for(let i=0;i<=20;i++)delete S.periods[ymd(add(pd(dDay),i))];}}
   if($('#dP').checked){S.periods[dDay]={f:dFlow};if($('#dFillL').style.display!=='none'){const n=dDur-1;for(let i=1;i<=n;i++){const x=ymd(add(pd(dDay),i));if(x<=today()&&!S.periods[x])S.periods[x]={f:i<2?2:1}}}}else delete S.periods[dDay];
   if(!S.pill.on){if($('#dLh').checked)S.lh[dDay]=true;else delete S.lh[dDay];const tv=parseFloat($('#dTmp').value.replace(',','.'));if(tv>=34&&tv<=42)S.temp[dDay]=Math.round(tv*100)/100;else delete S.temp[dDay]}
   if(dSym.length)S.sym[dDay]=dSym;else delete S.sym[dDay];
@@ -762,7 +791,7 @@ function route(){
   if(v==='progres')drawChart();if(v==='partage')partnerView();
 }
 $('#toCarnet').onclick=()=>{setRole('carnet');renderShare()};$('#toPart').onclick=()=>setRole('partenaire');
-function renderAll(){const d=new Date();$('#hdate').textContent=JOURS[d.getDay()]+' '+fmt(today());renderToday();renderCal();drawSetup();renderProg();renderSet()}
+function renderAll(){if(syncOngoing())save();const d=new Date();$('#hdate').textContent=JOURS[d.getDay()]+' '+fmt(today());renderToday();renderCal();drawSetup();renderProg();renderSet()}
 window.addEventListener('hashchange',route);
 setInterval(()=>{if(!run)renderToday()},60000);
 {const inv=readCode(decodeURIComponent(location.hash.slice(1)));if(inv){role='carnet';try{localStorage.setItem(KR,'carnet')}catch(e){}$('#shCode').value=decodeURIComponent(location.hash.slice(1));history.replaceState(null,'',location.pathname+'#reglages')}}

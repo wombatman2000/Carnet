@@ -1,6 +1,6 @@
 // Fonctionne hors ligne : l'appli et le module Firebase sont mis en cache.
 // Les données personnelles restent dans le stockage du téléphone, jamais dans ce cache.
-const VERSION = 'carnet-v4';
+const VERSION = 'carnet-v5';
 const COQUILLE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
