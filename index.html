@@ -103,6 +103,10 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
   <div class="cal-h"><button id="cp" aria-label="Mois précédent">‹</button><h3 id="cm"></h3><button id="cn" aria-label="Mois suivant">›</button></div>
   <div class="grid" id="cal"></div>
   <div class="legend" style="margin-top:10px" id="leg2"></div>
+  <div class="card"><h3>Noter des règles d'une date à une autre</h3>
+    <div class="row2"><div><label class="f" for="rgA">Du</label><input type="date" id="rgA"></div><div><label class="f" for="rgB">Au</label><input type="date" id="rgB"></div></div>
+    <button class="big" id="rgGo" style="background:var(--red);color:#fff">Enregistrer ces règles</button>
+    <p class="small muted" id="rgMsg" role="status" style="margin:8px 0 0">Pour des règles en cours, mets la date d'aujourd'hui comme fin : tu prolongeras jour par jour.</p></div>
   <div class="card"><div class="stats" id="cst"></div><p class="muted small" id="crange" style="text-align:center;margin:12px 0 0"></p></div>
   <div class="card" id="learn"></div>
   <div class="card"><details><summary>Comment les prévisions sont calculées</summary>
@@ -501,6 +505,16 @@ function renderCal(){
   renderLearn(c);
   $('#crange').textContent=c.mode==='nat'?(c.lens.length?`Fourchette probable : du ${fmt(c.lo)} au ${fmt(c.hi)}${c.ov?', affinée par l\'ovulation repérée':`, d'après ${c.lens.length} cycle${c.lens.length>1?'s':''} noté${c.lens.length>1?'s':''}`}.`:'Note au moins deux débuts de règles pour une prévision personnelle.'):c.mode==='pill'?(c.lo!==c.hi?`Fourchette probable : du ${fmt(c.lo)} au ${fmt(c.hi)}, calée sur ta plaquette.`:'Prévision calée sur ta plaquette et tes saignements passés.'):c.mode==='cont'?'En prise continue, les saignements ne sont pas prévisibles : note-les quand ils arrivent.':'';
 }
+$('#rgGo').onclick=()=>{
+  const a=$('#rgA').value,b=$('#rgB').value||a,t=today(),m=$('#rgMsg');
+  if(!a){m.textContent='Indique au moins la date de début.';return}
+  if(b<a){m.textContent='La date de fin est avant la date de début.';return}
+  if(a>t){m.textContent='La date de début est dans le futur.';return}
+  const e=b>t?t:b,n=diff(a,e)+1;if(n>15){m.textContent='15 jours au maximum : vérifie les dates.';return}
+  for(let i=0;i<n;i++){const x=ymd(add(pd(a),i));if(!S.periods[x])S.periods[x]={f:i<2?2:1}}
+  save();cm=pd(a);cm.setDate(1);renderAll();$('#rgA').value=$('#rgB').value='';
+  m.textContent=`Règles notées du ${fmt(a)} au ${fmt(e)} (${n} jour${n>1?'s':''}).`;
+};
 $('#cp').onclick=()=>{cm.setMonth(cm.getMonth()-1);renderCal()};
 $('#cn').onclick=()=>{cm.setMonth(cm.getMonth()+1);renderCal()};
 $('#cal').onclick=e=>{const b=e.target.closest('[data-d]');if(b)openDay(b.dataset.d)};
