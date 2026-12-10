@@ -258,7 +258,7 @@ body.partner nav{display:none}body.partner{padding-bottom:24px}
   <h3 id="dT"></h3>
   <label class="sw" style="margin-top:8px">Règles ce jour-là <input type="checkbox" id="dP" style="accent-color:var(--red)"></label>
   <div id="dFl"><label class="f">Flux</label><div class="chips" id="dFlx"></div>
-    <label class="sw" id="dFillL"><span id="dFillT">Ajouter aussi les jours suivants</span><input type="checkbox" id="dFill" style="accent-color:var(--red)"></label></div>
+    <div id="dFillL"><label class="f">Durée de ces règles</label><div class="chips" id="dDur"></div><p class="muted small" style="margin:6px 0 0">Les jours suivants sont remplis d'un coup. Tu peux ensuite retoucher chaque jour.</p></div></div>
   <div id="dOv"><label class="sw">Test d'ovulation positif <input type="checkbox" id="dLh"></label>
     <label class="f" for="dTmp">Température au réveil (°C)</label><input type="text" id="dTmp" inputmode="decimal" placeholder="36,50" autocomplete="off"></div>
   <label class="sw" id="dPillL">Pilule prise <input type="checkbox" id="dPill"></label>
@@ -504,25 +504,26 @@ function renderCal(){
 $('#cp').onclick=()=>{cm.setMonth(cm.getMonth()-1);renderCal()};
 $('#cn').onclick=()=>{cm.setMonth(cm.getMonth()+1);renderCal()};
 $('#cal').onclick=e=>{const b=e.target.closest('[data-d]');if(b)openDay(b.dataset.d)};
-let dDay=null,dFlow=1,dSym=[];
+let dDay=null,dFlow=1,dSym=[],dDur=5;
 const chipH=(arr,sel,attr)=>arr.map((x,i)=>`<button type="button" class="chip" data-${attr}="${i}" aria-pressed="${sel(x,i)}">${esc(x)}</button>`).join('');
-function drawDay(){$('#dFl').style.display=$('#dP').checked?'block':'none';$('#dFlx').innerHTML=chipH(FLOW,(x,i)=>i===dFlow,'fl');$('#dSy').innerHTML=chipH(SYM,x=>dSym.includes(x),'sy')}
+function drawDay(){$('#dFl').style.display=$('#dP').checked?'block':'none';$('#dDur').innerHTML=Array.from({length:10},(_,i)=>`<button type="button" class="chip" data-du="${i+1}" aria-pressed="${dDur===i+1}">${i+1} j</button>`).join('');$('#dFlx').innerHTML=chipH(FLOW,(x,i)=>i===dFlow,'fl');$('#dSy').innerHTML=chipH(SYM,x=>dSym.includes(x),'sy')}
 function openDay(s){
   dDay=s;const p=S.periods[s];dFlow=p?(p.f??1):1;dSym=(S.sym[s]||[]).slice();
   const d=pd(s);$('#dT').textContent=cap(JOURS[d.getDay()])+' '+fmt(s);
   $('#dP').checked=!!p;const Q=pillAt(S.pill,s);
-  const nf=Math.max(0,cyc().pavg-1);$('#dFillL').style.display=!p&&!S.periods[ymd(add(d,-1))]&&nf&&s<today()?'flex':'none';$('#dFill').checked=false;$('#dFillT').textContent=`Ajouter aussi les ${nf} jours suivants`;
+  dDur=Math.max(1,Math.min(10,cyc().pavg));$('#dFillL').style.display=!p&&!S.periods[ymd(add(d,-1))]&&s<today()?'block':'none';
   $('#dOv').style.display=S.pill.on?'none':'block';$('#dLh').checked=!!S.lh[s];$('#dTmp').value=S.temp[s]!=null?num(S.temp[s]):'';$('#dPillL').style.display=Q&&Q.toTake&&s<=today()?'flex':'none';$('#dPill').checked=!!S.pill.log[s];
   const n=S.sessions.filter(e=>e.date===s);$('#dSe').textContent=n.length?`${n.length} séance${n.length>1?'s':''} ce jour-là.`:'';
   drawDay();$('#sheet').classList.add('on');
 }
 $('#dP').onchange=drawDay;
+$('#dDur').onclick=e=>{const b=e.target.closest('[data-du]');if(b){dDur=+b.dataset.du;drawDay()}};
 $('#dFlx').onclick=e=>{const b=e.target.closest('[data-fl]');if(b){dFlow=+b.dataset.fl;drawDay()}};
 $('#dSy').onclick=e=>{const b=e.target.closest('[data-sy]');if(!b)return;const x=SYM[+b.dataset.sy];dSym=dSym.includes(x)?dSym.filter(y=>y!==x):dSym.concat(x);drawDay()};
 const closeDay=()=>$('#sheet').classList.remove('on');
 $('#dC').onclick=closeDay;$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeDay()};
 $('#dF').onsubmit=e=>{e.preventDefault();
-  if($('#dP').checked){S.periods[dDay]={f:dFlow};if($('#dFillL').style.display!=='none'&&$('#dFill').checked){const n=Math.max(0,cyc().pavg-1);for(let i=1;i<=n;i++){const x=ymd(add(pd(dDay),i));if(x<=today()&&!S.periods[x])S.periods[x]={f:i<2?2:1}}}}else delete S.periods[dDay];
+  if($('#dP').checked){S.periods[dDay]={f:dFlow};if($('#dFillL').style.display!=='none'){const n=dDur-1;for(let i=1;i<=n;i++){const x=ymd(add(pd(dDay),i));if(x<=today()&&!S.periods[x])S.periods[x]={f:i<2?2:1}}}}else delete S.periods[dDay];
   if(!S.pill.on){if($('#dLh').checked)S.lh[dDay]=true;else delete S.lh[dDay];const tv=parseFloat($('#dTmp').value.replace(',','.'));if(tv>=34&&tv<=42)S.temp[dDay]=Math.round(tv*100)/100;else delete S.temp[dDay]}
   if(dSym.length)S.sym[dDay]=dSym;else delete S.sym[dDay];
   if($('#dPillL').style.display!=='none'){if($('#dPill').checked){if(!S.pill.log[dDay])S.pill.log[dDay]=dDay===today()?hm():S.pill.time}else delete S.pill.log[dDay]}
