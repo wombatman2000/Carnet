@@ -1,4 +1,4 @@
-# Carnet
+# Intimity
 
 Appli web installable (iPhone et Android) : suivi du cycle et de la pilule, séances de rééducation guidées, prévisions personnalisées, partage facultatif avec un proche.
 

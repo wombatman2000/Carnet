@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Carnet</title>
+<title>Intimity</title>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Carnet">
+<meta name="apple-mobile-web-app-title" content="Intimity">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="icon-192.png?v=2">
@@ -264,7 +264,7 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
   <p class="muted small" id="pvUp" style="text-align:center"></p>
   <div class="card" id="pvCode" hidden><h3>Code à donner à ta compagne</h3><p class="muted small" style="margin:4px 0 8px">Elle le colle dans Réglages › Partager avec mon compagnon. Ne l'envoie qu'à elle : il donne accès à ce qu'elle partage.</p>
     <div class="row2"><button id="bSendCode" class="go">Envoyer</button><button id="bCopyCode" style="background:var(--bg)">Copier</button></div><p class="small muted" id="codeMsg"></p></div>
-  <button id="toCarnet" style="width:100%;background:none;color:var(--mut)">Utiliser le carnet sur cet appareil</button>
+  <button id="toCarnet" style="width:100%;background:none;color:var(--mut)">Utiliser Intimity sur cet appareil</button>
 </div></section>
 
 <style>
@@ -724,7 +724,7 @@ $('#shP').onchange=()=>{S.share.pill=$('#shP').checked;save()};
 $('#shN').onchange=()=>{S.share.next=$('#shN').checked;save()};
 function ics(){
   const P=pillToday(),[hh,mm]=S.pill.time.split(':'),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',t=today();
-  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Carnet intime//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Intimity//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
   const ev=(d,count,i)=>L.push('BEGIN:VEVENT',`UID:pilule-${d}-${i}@carnet`,`DTSTAMP:${st}`,`DTSTART:${d.replace(/-/g,'')}T${hh}${mm}00`,'DURATION:PT5M',`RRULE:FREQ=DAILY;COUNT=${count}`,'SUMMARY:Prendre la pilule','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Prendre la pilule','TRIGGER:PT0M','END:VALARM','END:VEVENT');
   if(P.take===28)ev(t,365,0);
   else for(let k=0;k<14;k++){const ps=ymd(add(pd(P.packStart),28*k)),off=Math.max(0,diff(ps,t));if(off<P.take)ev(ymd(add(pd(ps),off)),P.take-off,k)}
@@ -803,7 +803,7 @@ $('#bRules').onclick=()=>navigator.clipboard.writeText(RULES).then(()=>{$('#cfgM
 $('#bCfg').onclick=()=>{const c=readCfg($('#cfgT').value);if(!c){$('#cfgMsg').textContent='Configuration incomplète : il faut apiKey, projectId et appId.';return}
   SY={config:c,id:newId(),mine:true};saveSY();fb=null;$('#cfgT').value='';setRole('partenaire')};
 $('#bCopyCode').onclick=()=>navigator.clipboard.writeText(codeOf()).then(()=>{$('#codeMsg').textContent='Code copié.'},()=>{$('#codeMsg').textContent=codeOf()});
-$('#bSendCode').onclick=()=>{const url=location.origin+location.pathname+'#'+codeOf();if(navigator.share)navigator.share({title:'Carnet',text:'Pour partager ta pilule avec moi : ouvre ce lien, ajoute l\'appli à l\'écran d\'accueil, puis Réglages › Partager avec mon compagnon et colle ce code :\n'+codeOf(),url}).catch(()=>{});else $('#bCopyCode').click()};
+$('#bSendCode').onclick=()=>{const url=location.origin+location.pathname+'#'+codeOf();if(navigator.share)navigator.share({title:'Intimity',text:'Pour partager ta pilule avec moi : ouvre ce lien, ajoute l\'appli à l\'écran d\'accueil, puis Réglages › Partager avec mon compagnon et colle ce code :\n'+codeOf(),url}).catch(()=>{});else $('#bCopyCode').click()};
 let unsub=null,lastDoc;
 async function partnerView(){
   $('#pvCode').hidden=!(SY.id&&SY.mine);
