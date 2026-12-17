@@ -68,6 +68,8 @@ section[data-v]{display:none}section[data-v].on{display:block}
 .pill p{margin:0}.pill .t{font-weight:800;font-size:17px}
 .strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center;font-size:12px;color:var(--mut)}
 .strip i{display:block;width:26px;height:26px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--line)}
+.strip button{all:unset;cursor:pointer;border-radius:12px;padding:4px 0;min-height:44px}.strip button:focus-visible{outline:3px solid var(--vio)}
+.strip i{display:grid!important;place-items:center;width:32px!important;height:32px!important;color:#fff;font-size:15px;font-style:normal;font-weight:800}
 .strip i.y{background:var(--teal);border-color:var(--teal)}.strip i.n{border-color:var(--red);border-style:dashed}.strip i.p{border-style:dotted}
 .big{width:100%;min-height:52px;margin-top:14px;font-size:17px}
 .tk{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-weight:700}.tk input{width:130px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:6px 10px;font-size:16px}
@@ -499,7 +501,7 @@ function pillState(P,log,time,s,now){
 }
 let pTmVal='';
 function renderPillCard(){
-  if(document.activeElement&&document.activeElement.id==='pTm')return;
+  const ae=document.activeElement;if(ae&&ae.id==='pTm')return;
   const el=$('#pillCard'),P=pillToday(),t=today();
   if(!S.pill.on){el.innerHTML='<div class="pill"><div class="bl">+</div><div><p class="t">Suivi de pilule</p><p class="muted">Active-le dans Réglages pour cocher ta prise et avoir un rappel.</p></div></div>';return}
   if(!P){el.innerHTML='<p class="muted" style="margin:0">Indique la date du 1er comprimé de ta plaquette dans Réglages.</p>';return}
@@ -510,8 +512,10 @@ function renderPillCard(){
   else if(st==='ok'){title=`Prise à ${S.pill.log[t]}`;sub=`Comprimé ${P.day} sur ${T.take}`;btn=`<div class="tk"><label for="pTm">Heure de prise</label><input type="time" id="pTm" value="${esc(S.pill.log[t])}"></div><button class="big" id="pUndo" style="background:var(--bg)">Annuler la prise</button>`}
   else{title=st==='late'?'Pas encore prise':'À prendre à '+S.pill.time;sub=st==='late'?`Prévue à ${S.pill.time} · comprimé ${P.day}`:`Comprimé ${P.day} sur ${T.take}`;btn=`<div class="tk"><label for="pTm">Heure de prise</label><input type="time" id="pTm" value="${esc(pTmVal||hm())}"></div><button class="big go" id="pTake">J'ai pris ma pilule</button>`}
   let strip='';
-  for(let k=6;k>=0;k--){const s=ymd(add(new Date(),-k)),Q=pillAt(S.pill,s);const cl=!Q||!Q.toTake?'p':S.pill.log[s]?'y':k===0?'':'n';strip+=`<div><i class="${cl}"></i>${JOURS[pd(s).getDay()].slice(0,2)}</div>`}
-  el.innerHTML=`<div class="pill ${st}"><div class="bl">${st==='ok'?'✓':P.day}</div><div><p class="t">${esc(title)}</p><p class="muted">${esc(sub)}</p></div></div>${btn}<div class="strip">${strip}</div>`;
+  for(let k=6;k>=0;k--){const s=ymd(add(new Date(),-k)),Q=pillAt(S.pill,s),ok=!!S.pill.log[s];const cl=!Q||!Q.toTake?'p':ok?'y':k===0?'':'n';const j=JOURS[pd(s).getDay()];
+    strip+=Q&&Q.toTake?`<button data-pd="${s}" aria-pressed="${ok}" aria-label="Pilule du ${j} ${fmt(s)} : ${ok?'prise, toucher pour annuler':'toucher si prise'}"><i class="${cl}">${ok?'✓':''}</i>${j.slice(0,2)}</button>`:`<div><i class="${cl}"></i>${j.slice(0,2)}</div>`}
+  el.innerHTML=`<div class="pill ${st}"><div class="bl">${st==='ok'?'✓':P.day}</div><div><p class="t">${esc(title)}</p><p class="muted">${esc(sub)}</p></div></div>${btn}<div class="strip">${strip}</div><p class="muted small" style="margin:8px 0 0;text-align:center">Touche un rond pour dire que la pilule a été prise ce jour-là.</p>`;
+  el.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{const d=b.dataset.pd;if(S.pill.log[d])delete S.pill.log[d];else S.pill.log[d]=d===today()?hm():S.pill.time;save();renderAll()});
   const tm=$('#pTm');
   if(tm)tm.oninput=()=>{if(st==='ok'){if(/^\d\d:\d\d$/.test(tm.value)){S.pill.log[t]=tm.value;save();$('#pillCard .t').textContent='Prise à '+tm.value}}else pTmVal=tm.value};
   const tk=$('#pTake');if(tk)tk.onclick=()=>{const v=tm&&/^\d\d:\d\d$/.test(tm.value)?tm.value:hm();S.pill.log[t]=v;pTmVal='';save();renderAll()};
@@ -716,7 +720,7 @@ function renderSet(){
 }
 SETS.forEach(([id,k,lo,hi])=>{$('#'+id).onchange=()=>{const v=Math.round(+$('#'+id).value);if(v>=lo&&v<=hi){S.set[k]=v;save();renderAll()}else $('#'+id).value=S.set[k]}});
 $('#sD').onchange=()=>{S.set.diam=$('#sD').value.trim();save();renderAll()};
-$('#pOn').onchange=()=>{S.pill.on=$('#pOn').checked;if(S.pill.on&&!S.pill.start)S.pill.start=today();save();renderAll()};
+$('#pOn').onchange=()=>{S.pill.on=$('#pOn').checked;if(S.pill.on&&!S.pill.since)S.pill.since=today();if(S.pill.on&&!S.pill.start)S.pill.start=today();save();renderAll()};
 $('#pT').onchange=()=>{S.pill.type=$('#pT').value;save();renderAll()};
 $('#pS').onchange=()=>{if($('#pS').value){S.pill.start=$('#pS').value;save();renderAll()}};
 $('#pH').onchange=()=>{if($('#pH').value){S.pill.time=$('#pH').value;save();renderAll()}};
