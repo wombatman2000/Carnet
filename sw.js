@@ -1,10 +1,10 @@
 // Fonctionne hors ligne : l'appli et le module Firebase sont mis en cache.
 // Les données personnelles restent dans le stockage du téléphone, jamais dans ce cache.
-const VERSION = 'carnet-v15';
+const VERSION = 'carnet-v16';
 const COQUILLE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -16,8 +16,9 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   if (url.origin === location.origin) {
     e.respondWith(
-      fetch(e.request)
-        .then(r => { const copie = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copie)); return r; })
+      // no-cache : GitHub Pages fait garder les pages 10 minutes, on vérifie donc toujours s'il y a du nouveau
+      fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+        .then(r => { if (!r.ok) return r; const copie = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copie)); return r; })
         .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html')))
     );
     return;

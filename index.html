@@ -70,6 +70,8 @@ section[data-v]{display:none}section[data-v].on{display:block}
 .strip i{display:block;width:26px;height:26px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--line)}
 .strip button{all:unset;cursor:pointer;border-radius:12px;padding:4px 0;min-height:44px}.strip button:focus-visible{outline:3px solid var(--vio)}
 .strip i{display:grid!important;place-items:center;width:32px!important;height:32px!important;color:#fff;font-size:15px;font-style:normal;font-weight:800}
+.ale{background:var(--redp);border-radius:16px;padding:14px;margin-bottom:14px}.ale p{margin:0;font-size:15px}.ale .t{font-weight:800;font-size:17px;margin-bottom:4px}
+.tk select{min-height:44px;max-width:210px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;padding:6px 10px;font:inherit;font-weight:700;font-size:16px}
 .strip small{display:block;font-size:11px;line-height:1.3;font-variant-numeric:tabular-nums}.strip button.sel{background:var(--bg)}.strip button.sel i{box-shadow:0 0 0 3px var(--vio)}
 .strip i.y{background:var(--teal);border-color:var(--teal)}.strip i.n{border-color:var(--red);border-style:dashed}.strip i.p{border-style:dotted}
 .big{width:100%;min-height:52px;margin-top:14px;font-size:17px}
@@ -207,6 +209,13 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
       <label class="f" for="pT">Type de plaquette</label><select id="pT"></select>
       <div class="row2"><div><label class="f" for="pS">1er comprimé de la plaquette en cours</label><input type="date" id="pS"></div><div><label class="f" for="pH">Heure de prise</label><input type="time" id="pH"></div></div>
       <p class="muted small" id="pSmsg" style="margin:8px 0 0">Si une plaquette commence plus tard que prévu, change juste cette date : les anciennes restent en mémoire.</p>
+      <details id="pOub"><summary>En cas d'oubli d'Optimizette</summary>
+        <p><b>Moins de 12 h de retard</b> : prends-la tout de suite, puis la suivante à l'heure habituelle. L'efficacité est maintenue.</p>
+        <p><b>Plus de 12 h</b> : prends tout de suite la dernière oubliée, puis les suivantes à l'heure habituelle, même si ça fait deux comprimés le même jour. Préservatif pendant 7 jours.</p>
+        <p><b>Rapport non protégé dans les 5 jours avant l'oubli</b> : va vite en pharmacie, une contraception d'urgence peut être utile.</p>
+        <p><b>Vomissements ou forte diarrhée dans les 3 à 4 h</b> après la prise : reprends un comprimé dès que possible, si possible dans les 12 h.</p>
+        <p><b>Saignements irréguliers</b> : fréquents avec cette pilule. Consulte s'ils sont importants ou durent.</p>
+        <p>Sources : <a href="https://base-donnees-publique.medicaments.gouv.fr/medicament/67203730/extrait" target="_blank" rel="noopener">notice officielle</a>, <a href="https://sante.gouv.fr/recommandations-de-bon-usage-des-contraceptifs-oraux" target="_blank" rel="noopener">ministère de la Santé</a>. En cas de doute, demande à ta pharmacie.</p></details>
       <h3 style="margin-top:18px">Être prévenue à l'heure</h3>
       <details><summary>Une alarme qui sonne (le plus sûr)</summary><p>Horloge › Alarmes › + › <b id="rH1">21:00</b> › Répéter : tous les jours › Libellé « Pilule ». Elle sonne même en mode silencieux.</p></details>
       <details><summary>Une notification chaque jour</summary><p>Raccourcis › Automatisation › + › <b>Heure de la journée</b> › <b id="rH2">21:00</b>, Quotidien › <b>Exécuter immédiatement</b> › Suivant › Nouveau raccourci vide › action <b>Afficher une notification</b> avec le texte « Pense à ta pilule ». Le même réglage peut être fait sur le téléphone de ton compagnon.</p></details>
@@ -290,7 +299,7 @@ body.partner nav{display:none}body.partner{padding-bottom:24px}
   <div id="dOv"><label class="sw">Test d'ovulation positif <input type="checkbox" id="dLh"></label>
     <label class="f" for="dTmp">Température au réveil (°C)</label><input type="text" id="dTmp" inputmode="decimal" placeholder="36,50" autocomplete="off"></div>
   <div id="dPillL"><label class="sw">Pilule prise <input type="checkbox" id="dPill"></label>
-    <div class="tk" id="dPillT" style="margin-top:4px"><label for="dPillH">Heure de prise</label><input type="time" id="dPillH"></div></div>
+    <div id="dPillT"><div class="tk" id="dPillJr" style="margin-top:4px"><label for="dPillJ">Prise le</label><select id="dPillJ"></select></div><div class="tk" style="margin-top:8px"><label for="dPillH">À</label><input type="time" id="dPillH"></div></div></div>
   <label class="f">Symptômes</label><div class="chips" id="dSy"></div>
   <p class="muted small" id="dSe"></p>
   <div class="acts"><button type="button" id="dC">Annuler</button><button type="submit" style="background:var(--ink);color:var(--bg)">Enregistrer</button></div>
@@ -309,9 +318,9 @@ body.partner nav{display:none}body.partner{padding-bottom:24px}
 const K='carnet-intime-v1',KR='carnet-intime-role';
 const DEF_SET={v:2,diam:'',sizes:5,goal:3,cycleLen:28,perLen:5};
 const DEF_PILL={on:false,type:'21-7',start:'',time:'21:00',log:{}};
-const TYPES={'21-7':{a:21,take:21,bleed:true,lab:'21 comprimés puis 7 jours d\'arrêt'},'21-7p':{a:21,take:28,bleed:true,lab:'21 actifs puis 7 placebos'},'24-4':{a:24,take:28,bleed:true,lab:'24 actifs puis 4 placebos'},'cont':{a:28,take:28,bleed:false,lab:'En continu, sans pause'}};
+const TYPES={'21-7':{a:21,take:21,bleed:true,lab:'21 comprimés puis 7 jours d\'arrêt'},'21-7p':{a:21,take:28,bleed:true,lab:'21 actifs puis 7 placebos'},'24-4':{a:24,take:28,bleed:true,lab:'24 actifs puis 4 placebos'},'cont':{a:28,take:28,bleed:false,lim:12,lab:'Optimizette (désogestrel), en continu'},'cont0':{a:28,take:28,bleed:false,lab:'Autre pilule en continu, sans pause'}};
 const norm=o=>{o=o&&typeof o==='object'?o:{};const ob=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
-  return{...o,savedAt:+o.savedAt||0,ongoing:typeof o.ongoing==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.ongoing)?o.ongoing:null,periods:ob(o.periods),sym:ob(o.sym),lh:ob(o.lh),temp:ob(o.temp),sessions:Array.isArray(o.sessions)?o.sessions:[],set:Object.assign({},DEF_SET,{v:1},ob(o.set)),pill:Object.assign({},DEF_PILL,ob(o.pill),{log:ob(ob(o.pill).log),hist:(Array.isArray(ob(o.pill).hist)?o.pill.hist:[]).filter(h=>h&&/^\d{4}-\d\d-\d\d$/.test(h.b)&&/^\d{4}-\d\d-\d\d$/.test(h.start)&&TYPES[h.type])}),share:Object.assign({pill:false,next:false},ob(o.share))}};
+  return{...o,savedAt:+o.savedAt||0,ongoing:typeof o.ongoing==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.ongoing)?o.ongoing:null,periods:ob(o.periods),sym:ob(o.sym),lh:ob(o.lh),temp:ob(o.temp),sessions:Array.isArray(o.sessions)?o.sessions:[],set:Object.assign({},DEF_SET,{v:1},ob(o.set)),pill:Object.assign({},DEF_PILL,ob(o.pill),{log:ob(ob(o.pill).log),jour:ob(ob(o.pill).jour),du:ob(ob(o.pill).du),oubli:ob(ob(o.pill).oubli),hist:(Array.isArray(ob(o.pill).hist)?o.pill.hist:[]).filter(h=>h&&/^\d{4}-\d\d-\d\d$/.test(h.b)&&/^\d{4}-\d\d-\d\d$/.test(h.start)&&TYPES[h.type])}),share:Object.assign({pill:false,next:false},ob(o.share))}};
 let S,hadLS=false;try{const raw=localStorage.getItem(K);hadLS=!!raw;S=norm(JSON.parse(raw))}catch(e){S=norm(null)}
 /* Copie de secours dans IndexedDB : si le stockage principal est vidé, on récupère tout. */
 const idbP=new Promise(res=>{try{const r=indexedDB.open('carnet',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
@@ -597,42 +606,88 @@ function renderLearn(c){
   const nC=c.mode==='pill'?c.offN:c.real.length,conf=nC>=6?'élevée':nC>=3?'moyenne':'faible';
   $('#learn').innerHTML=`<h3>Ce que l'appli a appris</h3><p class="muted small" style="margin:4px 0 8px">Fiabilité ${conf} · J1 = premier jour des règles.</p>`+R.join('')+(nC<3?'<p class="muted small" style="margin:10px 0 0">Plus elle note de cycles (même passés, depuis le calendrier), plus les prévisions deviennent les siennes.</p>':'');
 }
+/* Une prise : log[jour prévu]='HH:MM' ; jour[jour prévu]='AAAA-MM-JJ' si elle a été prise un autre jour ; du[jour prévu]=heure prévue
+   ce jour-là ; oubli[jour prévu]=true si elle n'a jamais été prise. */
+const setTake=(s,h,d)=>{const p=S.pill;p.log[s]=h;p.du[s]=p.du[s]||p.time;if(d&&d>s)p.jour[s]=d;else delete p.jour[s];delete p.oubli[s]};
+const noTake=(s,missed)=>{const p=S.pill;delete p.log[s];delete p.jour[s];delete p.du[s];if(missed)p.oubli[s]=true;else delete p.oubli[s]};
+const at=(d,h)=>{const x=pd(d),a=String(h).split(':').map(Number);x.setHours(a[0]||0,a[1]||0,0,0);return x};
+const minsLate=(s,time)=>Math.round((Date.now()-at(s,time))/6e4);
+const lateOf=s=>{const p=S.pill;return p.log[s]?(p.du[s]?Math.round((at(p.jour[s]||s,p.log[s])-at(s,p.du[s]))/6e4):0):minsLate(s,p.time)};
+const hTxt=m=>m<60?`${Math.max(1,m)} min`:`${Math.floor(m/60)} h${m%60?' '+p2(m%60):''}`;
+const dayName=s=>`${JOURS[pd(s).getDay()]} ${fmtS(s)}`;
+const dayOpts=(s,sel)=>{let h='';for(let k=0;k<=6;k++){const d=ymd(add(pd(s),k));if(d>today())break;h+=`<option value="${d}"${d===(sel||s)?' selected':''}>${esc(dayName(d))}${k?'':' (jour prévu)'}</option>`}return h};
+const URG='Rapport non protégé dans les 5 jours avant l\'oubli : contacte vite une pharmacie, une contraception d\'urgence peut être utile.';
+/* Jusqu'à quand le préservatif est conseillé (pilules avec un délai connu) */
+function protect(){
+  const t=today();let best=null;
+  for(let k=0;k<=8;k++){const s=ymd(add(pd(t),-k)),Q=pAt(s),p=S.pill;if(!Q||!Q.lim||!Q.active)continue;
+    let from=null,why='';
+    if(p.log[s]){const m=lateOf(s);if(m>Q.lim*60){from=p.jour[s]||s;why=`prise avec ${hTxt(m)} de retard`}}
+    else if(p.oubli[s]){from=t;for(let r=1;r<=k;r++){const d=ymd(add(pd(s),r));if(p.log[d]){from=p.jour[d]||d;break}}why='oubliée'}
+    if(from){const end=ymd(add(pd(from),7));if(end>=t&&(!best||end>best.end))best={end,why,s}}}
+  return best;
+}
 function pillState(P,log,time,s,now){
   if(!P)return'off';if(!P.toTake)return'pause';if(log[s])return'ok';
   return s<today()||(s===today()&&now>=time)?'late':'wait';
 }
 let pTmVal='',pSel=null; /* pSel : jour passé dont on règle l'heure */
+const limTxt=(s,h)=>{const x=new Date(at(s,S.pill.time).getTime()+h*36e5);return (ymd(x)>today()?'demain ':'')+p2(x.getHours())+':'+p2(x.getMinutes())};
 function renderPillCard(){
-  const ae=document.activeElement;if(ae&&(ae.id==='pTm'||ae.id==='pTs'))return;
+  const ae=document.activeElement;if(ae&&['pTm','pTs','pTd'].includes(ae.id))return;
   const el=$('#pillCard'),P=pillToday(),t=today();
   if(!S.pill.on){el.innerHTML='<div class="pill"><div class="bl">+</div><div><p class="t">Suivi de pilule</p><p class="muted">Active-le dans Réglages pour cocher ta prise et avoir un rappel.</p></div></div>';return}
   if(!P){el.innerHTML='<p class="muted" style="margin:0">Indique la date du 1er comprimé de ta plaquette dans Réglages.</p>';return}
   const st=pillState(P,S.pill.log,S.pill.time,t,hm());
   const T=P;
-  let title,sub,btn='';
+  let title,sub,btn='',extra='';
+  const y=ymd(add(pd(t),-1)),Qy=pAt(y),pend=Qy&&Qy.toTake&&Qy.active&&!S.pill.log[y]&&!S.pill.oubli[y]&&pSel!==y&&Object.keys(S.pill.log).some(d=>d<y);
+  const guard=protect();
   if(st==='pause'){let r=new Date();for(let k=1;k<=40;k++){r=add(pd(t),k);const q=pAt(ymd(r));if(q&&q.toTake)break}title=P.a===24?'Pause':'Semaine d\'arrêt';sub=`Nouvelle plaquette le ${JOURS[r.getDay()]} ${fmt(ymd(r))}`}
   else if(st==='ok'){title=`Prise à ${S.pill.log[t]}`;sub=`Comprimé ${P.day} sur ${T.take}`;btn=`<div class="tk"><label for="pTm">Heure de prise</label><input type="time" id="pTm" value="${esc(S.pill.log[t])}"></div><button class="big" id="pUndo" style="background:var(--bg)">Annuler la prise</button>`}
-  else{title=st==='late'?'Pas encore prise':'À prendre à '+S.pill.time;sub=st==='late'?`Prévue à ${S.pill.time} · comprimé ${P.day}`:`Comprimé ${P.day} sur ${T.take}`;btn=`<div class="tk"><label for="pTm">Heure de prise</label><input type="time" id="pTm" value="${esc(pTmVal||hm())}"></div><button class="big go" id="pTake">J'ai pris ma pilule</button>`}
+  else{title=st==='late'?'À prendre maintenant':'À prendre à '+S.pill.time;const m=lateOf(t);
+    sub=st==='late'?`Prévue à ${S.pill.time} · retard de ${hTxt(m)}`:`Comprimé ${P.day} sur ${T.take}`;
+    if(st==='late'&&P.lim&&P.active)extra=m<=P.lim*60?`Prends-la tout de suite.${guard||pend?'':` Efficacité maintenue jusqu'à ${limTxt(t,P.lim)}.`}`:`Plus de ${P.lim} h de retard : prends-la tout de suite, puis la suivante à l'heure habituelle. Ensuite, préservatif pendant 7 jours. ${URG}`;btn=`<div class="tk"><label for="pTm">Heure de prise</label><input type="time" id="pTm" value="${esc(pTmVal||hm())}"></div><button class="big${pend&&st==='wait'?'':' go'}" id="pTake"${pend&&st==='wait'?' style="background:var(--bg)"':''}>${pend?'J\'ai pris celle d\'aujourd\'hui':'J\'ai pris ma pilule'}</button>`}
+  let top='';
+  if(guard)top+=`<div class="ale"><p><b>Préservatif jusqu'au ${esc(fmt(guard.end))} inclus</b> : la pilule de ${esc(dayName(guard.s))} a été ${esc(guard.why)}. ${URG}</p></div>`;
+  if(pend){const m=lateOf(y),L=Qy.lim,ok=L&&m<=L*60;
+    const now=st==='wait'||st==='pause',dose=`<b>prends-la tout de suite</b>, puis ${st==='pause'?'suis la notice':`celle d'aujourd'hui à ${esc(S.pill.time)}`}`;
+    const txt=!L?`Si elle n'est pas prise, prends-la dès que possible et suis la notice de ta plaquette.`
+      :ok?`Retard de ${hTxt(m)}. Si elle n'est pas prise, ${dose}.${guard?'':` Efficacité maintenue jusqu'à ${limTxt(y,L)}.`}`
+      :now?`Retard de ${hTxt(m)}. Si elle n'est pas prise, ${dose}, même si ça fait deux comprimés le même jour. Ensuite, préservatif pendant 7 jours. ${URG}`
+      :`Si tu l'as oubliée, touche « Oubliée »${st==='late'?' et <b>prends tout de suite celle d\'aujourd\'hui</b>':''}. Préservatif pendant 7 jours. ${URG}`;
+    top+=`<div class="ale"><p class="t">Pilule d'hier, ${esc(dayName(y))} : pas cochée</p><p>${txt}</p><div class="row2" style="margin-top:12px"><button id="yOk" style="background:var(--bg)">Déjà prise</button>${now?'<button id="yNow" class="go">Je la prends maintenant</button>':'<button id="yNo" style="background:var(--red);color:#fff">Oubliée</button>'}</div></div>`}
   let strip='';
   for(let k=6;k>=0;k--){const s=ymd(add(new Date(),-k)),Q=pAt(s),ok=!!S.pill.log[s];const cl=!Q||!Q.toTake?'p':ok?'y':k===0?'':'n';const j=JOURS[pd(s).getDay()];
-    strip+=Q&&Q.toTake?`<button data-pd="${s}" aria-pressed="${ok}" aria-label="Pilule du ${j} ${fmt(s)} : ${ok?'prise à '+esc(S.pill.log[s])+', toucher pour changer l\'heure':'toucher si prise'}"${s===pSel?' class="sel"':''}><i class="${cl}">${ok?'✓':''}</i>${j.slice(0,2)}<small>${ok?esc(S.pill.log[s]):'&nbsp;'}</small></button>`:`<div style="padding:4px 0"><i class="${cl}"></i>${j.slice(0,2)}<small>&nbsp;</small></div>`}
+    strip+=Q&&Q.toTake?`<button data-pd="${s}" aria-pressed="${ok}" aria-label="Pilule du ${j} ${fmt(s)} : ${ok?'prise à '+esc(S.pill.log[s])+', toucher pour changer l\'heure':'toucher si prise'}"${s===pSel?' class="sel"':''}><i class="${cl}"${ok?'':' style="color:var(--red)"'}>${ok?'✓':S.pill.oubli[s]?'×':''}</i>${j.slice(0,2)}<small>${ok?esc(S.pill.log[s]):'&nbsp;'}</small>${ok&&S.pill.jour[s]?`<small style="color:var(--red)">+${diff(s,S.pill.jour[s])} j</small>`:''}</button>`:`<div style="padding:4px 0"><i class="${cl}"></i>${j.slice(0,2)}<small>&nbsp;</small></div>`}
   if(pSel&&(!S.pill.log[pSel]||pSel>=t||diff(pSel,t)>6))pSel=null;
-  const ed=pSel?`<div class="tk"><label for="pTs">Prise ${JOURS[pd(pSel).getDay()]} ${esc(fmtS(pSel))} à</label><input type="time" id="pTs" value="${esc(S.pill.log[pSel])}"></div><div class="row2" style="margin-top:10px"><button id="pNo" style="background:var(--bg)">Pas prise</button><button id="pOk" class="go">C'est bon</button></div>`:'';
-  el.innerHTML=`<div class="pill ${st}"><div class="bl">${st==='ok'?'✓':P.day}</div><div><p class="t">${esc(title)}</p><p class="muted">${esc(sub)}</p></div></div>${btn}<div class="strip">${strip}</div>${ed}<p class="muted small" style="margin:8px 0 0;text-align:center">${pSel?'Pour un jour plus ancien : Calendrier, puis touche le jour.':'Touche un rond pour noter une prise oubliée ou changer son heure.'}</p>`;
+  const edTxt=()=>{const m=lateOf(pSel),Q=pAt(pSel);return m<60?'':`Retard de ${hTxt(m)}${Q&&Q.lim?(m>Q.lim*60?` : plus de ${Q.lim} h, préservatif pendant 7 jours.`:` : moins de ${Q.lim} h${protect()?'':', efficacité maintenue'}.`):'.'}`};
+  const ed=pSel?`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><p class="t" style="margin:0;font-weight:800">Pilule prévue ${esc(dayName(pSel))}</p>
+    <div class="tk"><label for="pTd">Prise le</label><select id="pTd">${dayOpts(pSel,S.pill.jour[pSel])}</select></div>
+    <div class="tk"><label for="pTs">À</label><input type="time" id="pTs" value="${esc(S.pill.log[pSel])}"></div>
+    <p class="small" id="pTl" style="margin:10px 0 0;color:var(--red)">${edTxt()}</p>
+    <div class="row2" style="margin-top:10px"><button id="pNo" style="background:var(--bg)">Pas prise</button><button id="pOk" class="go">C'est bon</button></div></div>`:'';
+  el.innerHTML=top+`<div class="pill ${st}"><div class="bl">${st==='ok'?'✓':P.day}</div><div><p class="t">${esc(title)}</p><p class="muted">${esc(sub)}</p></div></div>${extra?`<p class="small" style="margin:12px 0 0">${extra}</p>`:''}${btn}<div class="strip">${strip}</div>${ed}<p class="muted small" style="margin:8px 0 0;text-align:center">${pSel?'Pour un jour plus ancien : Calendrier, puis touche le jour.':'Touche un rond pour noter une prise oubliée ou changer son heure.'}</p>`;
   el.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{const d=b.dataset.pd,L=S.pill.log;if(document.activeElement)document.activeElement.blur();
-    if(d===today()){if(L[d])delete L[d];else L[d]=hm();pSel=null}
-    else if(!L[d]){L[d]=S.pill.time;pSel=d}
+    if(d===today()){if(L[d])noTake(d);else setTake(d,hm());pSel=null}
+    else if(!L[d]){setTake(d,S.pill.time);pSel=d}
     else if(pSel===d){pSel=null;renderPillCard();return}
     else{pSel=d;renderPillCard();return}
     save();renderAll()});
   const ts=$('#pTs');
-  if(ts){ts.oninput=()=>{if(/^\d\d:\d\d$/.test(ts.value)&&pSel){S.pill.log[pSel]=ts.value;save();const m=el.querySelector('.strip .sel small');if(m)m.textContent=ts.value}};
-    $('#pOk').onclick=()=>{ts.blur();pSel=null;renderAll()};
-    $('#pNo').onclick=()=>{ts.blur();delete S.pill.log[pSel];pSel=null;save();renderAll()}}
+  if(ts){const td=$('#pTd'),put=()=>{
+      if(!/^\d\d:\d\d$/.test(ts.value)||!pSel)return;
+      if(at(td.value,ts.value)>new Date()){$('#pTl').textContent='Cette heure n\'est pas encore passée.';return}
+      setTake(pSel,ts.value,td.value);save();$('#pTl').textContent=edTxt();const m=el.querySelector('.strip .sel small');if(m)m.textContent=ts.value};
+    ts.oninput=put;td.onchange=()=>{if(at(td.value,ts.value)>new Date())ts.value=hm();put()};
+    $('#pOk').onclick=()=>{ts.blur();td.blur();pSel=null;renderAll()};
+    $('#pNo').onclick=()=>{ts.blur();td.blur();noTake(pSel,pSel<y);pSel=null;save();renderAll()}}
+  const yb=(id,f)=>{const b=$(id);if(b)b.onclick=()=>{if(document.activeElement)document.activeElement.blur();f();save();renderAll()}};
+  yb('#yOk',()=>{setTake(y,S.pill.time);pSel=y});yb('#yNow',()=>{setTake(y,hm(),t);pSel=null});yb('#yNo',()=>noTake(y,true));
   const tm=$('#pTm');
-  if(tm)tm.oninput=()=>{if(st==='ok'){if(/^\d\d:\d\d$/.test(tm.value)){S.pill.log[t]=tm.value;save();$('#pillCard .t').textContent='Prise à '+tm.value}}else pTmVal=tm.value};
-  const tk=$('#pTake');if(tk)tk.onclick=()=>{const v=tm&&/^\d\d:\d\d$/.test(tm.value)?tm.value:hm();S.pill.log[t]=v;pTmVal='';save();renderAll()};
-  const un=$('#pUndo');if(un)un.onclick=()=>{delete S.pill.log[t];save();renderAll()};
+  if(tm)tm.oninput=()=>{if(st==='ok'){if(/^\d\d:\d\d$/.test(tm.value)){setTake(t,tm.value);save();$('#pillCard .pill .t').textContent='Prise à '+tm.value}}else pTmVal=tm.value};
+  const tk=$('#pTake');if(tk)tk.onclick=()=>{const v=tm&&/^\d\d:\d\d$/.test(tm.value)?tm.value:hm();setTake(t,v);pTmVal='';save();renderAll()};
+  const un=$('#pUndo');if(un)un.onclick=()=>{noTake(t);save();renderAll()};
 }
 function syncOngoing(){
   if(!S.ongoing)return false;const t=today();if(S.ongoing>t){S.ongoing=null;return true}
@@ -700,12 +755,13 @@ function openDay(s){
   const d=pd(s);$('#dT').textContent=cap(JOURS[d.getDay()])+' '+fmt(s);
   $('#dP').checked=!!p;const Q=pAt(s);
   dDur=Math.max(1,Math.min(10,cyc().pavg));$('#dFillL').style.display=!p&&!S.periods[ymd(add(d,-1))]&&s<today()?'block':'none';
-  $('#dOv').style.display=Q?'none':'block';$('#dLh').checked=!!S.lh[s];$('#dTmp').value=S.temp[s]!=null?num(S.temp[s]):'';$('#dPillL').style.display=Q&&Q.toTake&&s<=today()?'block':'none';$('#dPill').checked=!!S.pill.log[s];$('#dPillH').value=S.pill.log[s]||(s===today()?hm():S.pill.time);$('#dPillT').style.display=$('#dPill').checked?'flex':'none';
+  $('#dOv').style.display=Q?'none':'block';$('#dLh').checked=!!S.lh[s];$('#dTmp').value=S.temp[s]!=null?num(S.temp[s]):'';$('#dPillL').style.display=Q&&Q.toTake&&s<=today()?'block':'none';$('#dPill').checked=!!S.pill.log[s];$('#dPillH').value=S.pill.log[s]||(s===today()?hm():S.pill.time);$('#dPillJ').innerHTML=dayOpts(s,S.pill.jour[s]);$('#dPillJr').style.display=s<today()?'flex':'none';$('#dPillT').style.display=$('#dPill').checked?'block':'none';
   const n=S.sessions.filter(e=>e.date===s);$('#dSe').textContent=n.length?`${n.length} séance${n.length>1?'s':''} ce jour-là.`:'';
   drawDay();$('#sheet').classList.add('on');
 }
 $('#dP').onchange=drawDay;
-$('#dPill').onchange=()=>{$('#dPillT').style.display=$('#dPill').checked?'flex':'none'};
+$('#dPill').onchange=()=>{$('#dPillT').style.display=$('#dPill').checked?'block':'none'};
+$('#dPillJ').onchange=()=>{if(at($('#dPillJ').value,$('#dPillH').value)>new Date())$('#dPillH').value=hm()};
 $('#dDur').onclick=e=>{const b=e.target.closest('[data-du]');if(b){dDur=+b.dataset.du;drawDay()}};
 $('#dFlx').onclick=e=>{const b=e.target.closest('[data-fl]');if(b){dFlow=+b.dataset.fl;drawDay()}};
 $('#dSy').onclick=e=>{const b=e.target.closest('[data-sy]');if(!b)return;const x=SYM[+b.dataset.sy];dSym=dSym.includes(x)?dSym.filter(y=>y!==x):dSym.concat(x);drawDay()};
@@ -716,7 +772,7 @@ $('#dF').onsubmit=e=>{e.preventDefault();
   if($('#dP').checked){S.periods[dDay]={f:dFlow};if($('#dFillL').style.display!=='none'){const n=dDur-1;for(let i=1;i<=n;i++){const x=ymd(add(pd(dDay),i));if(x<=today()&&!S.periods[x])S.periods[x]={f:i<2?2:1}}}}else delete S.periods[dDay];
   if($('#dOv').style.display!=='none'){if($('#dLh').checked)S.lh[dDay]=true;else delete S.lh[dDay];const tv=parseFloat($('#dTmp').value.replace(',','.'));if(tv>=34&&tv<=42)S.temp[dDay]=Math.round(tv*100)/100;else delete S.temp[dDay]}
   if(dSym.length)S.sym[dDay]=dSym;else delete S.sym[dDay];
-  if($('#dPillL').style.display!=='none'){if($('#dPill').checked){const v=$('#dPillH').value;S.pill.log[dDay]=/^\d\d:\d\d$/.test(v)?v:(S.pill.log[dDay]||S.pill.time)}else delete S.pill.log[dDay]}
+  if($('#dPillL').style.display!=='none'){if($('#dPill').checked){const v=$('#dPillH').value;setTake(dDay,/^\d\d:\d\d$/.test(v)?v:(S.pill.log[dDay]||S.pill.time),$('#dPillJ').value)}else if(S.pill.log[dDay])noTake(dDay)}
   save();closeDay();renderAll()};
 
 /* --- Séance --- */
@@ -828,7 +884,7 @@ const SETS=[['sN','sizes',2,10],['sG','goal',1,14],['sC','cycleLen',18,50],['sP'
 function renderSet(){
   if(document.activeElement!==$('#sD'))$('#sD').value=S.set.diam||'';$('#sNrow').style.display=diams().length?'none':'grid';
   SETS.forEach(([id,k])=>{if(document.activeElement!==$('#'+id))$('#'+id).value=S.set[k]});
-  $('#pOn').checked=S.pill.on;$('#pBox').style.display=S.pill.on?'block':'none';$('#pT').value=S.pill.type;$('#pS').value=S.pill.start;$('#pH').value=S.pill.time;
+  $('#pOn').checked=S.pill.on;$('#pBox').style.display=S.pill.on?'block':'none';$('#pT').value=S.pill.type;$('#pOub').style.display=S.pill.type==='cont'?'block':'none';$('#pS').value=S.pill.start;$('#pH').value=S.pill.time;
   $('#shP').checked=S.share.pill;$('#shN').checked=S.share.next;$('#rH1').textContent=$('#rH2').textContent=S.pill.time;
 }
 SETS.forEach(([id,k,lo,hi])=>{$('#'+id).onchange=()=>{const v=Math.round(+$('#'+id).value);if(v>=lo&&v<=hi){S.set[k]=v;save();renderAll()}else $('#'+id).value=S.set[k]}});
@@ -895,7 +951,7 @@ const errLab=e=>{const c=(e&&e.code)||'';return c.includes('permission')?'Accès
 let pushing=Promise.resolve(),lastPush='';
 function shareDoc(){
   const o={at:Date.now()};
-  if(S.share.pill&&S.pill.on&&S.pill.start){const log={};for(let k=0;k<14;k++){const s=ymd(add(new Date(),-k));if(S.pill.log[s])log[s]=S.pill.log[s]}o.pill={type:S.pill.type,start:S.pill.start,time:S.pill.time,log};const h=(S.pill.hist||[]).filter(x=>x.b>ymd(add(new Date(),-14)));if(h.length||S.pill.from){o.pill.hist=h.map(x=>({a:x.a,b:x.b,type:x.type,start:x.start}));o.pill.from=S.pill.from||''}}
+  if(S.share.pill&&S.pill.on&&S.pill.start){const log={};for(let k=0;k<14;k++){const s=ymd(add(new Date(),-k));if(S.pill.log[s])log[s]=S.pill.log[s]}o.pill={type:S.pill.type,start:S.pill.start,time:S.pill.time,log};{const yy=ymd(add(new Date(),-1));if(S.pill.oubli[yy])o.pill.skip=yy}const h=(S.pill.hist||[]).filter(x=>x.b>ymd(add(new Date(),-14)));if(h.length||S.pill.from){o.pill.hist=h.map(x=>({a:x.a,b:x.b,type:x.type,start:x.start}));o.pill.from=S.pill.from||''}}
   if(S.share.next){const c=cyc();if(c.next)o.next={date:c.next,lo:c.lo,hi:c.hi,mode:c.mode}}
   return o;
 }
@@ -936,8 +992,10 @@ function drawPartner(d){
   if(d.pill){
     const pill=Object.assign({on:true},d.pill,{hist:(Array.isArray(d.pill.hist)?d.pill.hist:[]).filter(h=>h&&TYPES[h.type]&&h.b&&h.start)}),log=d.pill.log&&typeof d.pill.log==='object'?d.pill.log:{},P=regAt(pill,t),time=String(d.pill.time||'');
     const st=pillState(P,log,time,t,now);
-    const H={ok:['✓','Pilule prise',`à ${log[t]}`],late:['!','Pas encore prise',`Prévue à ${time}. Un petit message peut aider.`],wait:['…','Pas encore l\'heure',`Prise prévue à ${time}`],pause:['–','Semaine d\'arrêt','Pas de comprimé aujourd\'hui'],off:['?','Plaquette non renseignée','']}[st];
-    box.className='pv '+st;box.innerHTML=`<div class="bl"></div><h2></h2><p class="muted"></p>`;
+    const H={ok:['✓','Pilule prise',`à ${log[t]}`],late:['!','Pas encore prise',`Prévue à ${time}, retard de ${hTxt(minsLate(t,time))}. À prendre au plus vite : un petit message peut aider.`],wait:['…','Pas encore l\'heure',`Prise prévue à ${time}`],pause:['–','Semaine d\'arrêt','Pas de comprimé aujourd\'hui'],off:['?','Plaquette non renseignée','']}[st];
+    const y=ymd(add(pd(t),-1)),Qy=regAt(pill,y);let cls=st;
+    if(st!=='late'&&Qy&&Qy.toTake&&Qy.active&&!log[y]&&d.pill.skip!==y&&Object.keys(log).some(x=>x<y)){cls='late';H[0]='!';H[1]='Pilule d\'hier pas cochée';H[2]=`Retard de ${hTxt(minsLate(y,time))}. Si elle n'est pas prise, c'est à prendre au plus vite.`+(st==='ok'?' Celle d\'aujourd\'hui est prise.':'')}
+    box.className='pv '+cls;box.innerHTML=`<div class="bl"></div><h2></h2><p class="muted"></p>`;
     box.querySelector('.bl').textContent=H[0];box.querySelector('h2').textContent=H[1];box.querySelector('p').textContent=H[2];
     let strip='';for(let k=6;k>=0;k--){const s=ymd(add(new Date(),-k)),Q=regAt(pill,s);const cl=!Q||!Q.toTake?'p':log[s]?'y':k===0?'':'n';strip+=`<div><i class="${cl}"></i>${JOURS[pd(s).getDay()].slice(0,2)}</div>`}
     $('#pvWeek').hidden=false;$('#pvWeek').innerHTML='<h3>7 derniers jours</h3><div class="strip">'+strip+'</div>';
@@ -977,7 +1035,14 @@ Promise.all([idbGet(K),idbGet(KS)]).then(([a,b])=>{
   try{if(a){const o=JSON.parse(a);if(!hadLS||(+o.savedAt||0)>(+S.savedAt||0)){S=norm(o);if(lsOk)try{localStorage.setItem(K,a)}catch(e){}renderAll()}}else if(hadLS)idbSet(K,JSON.stringify(S))}catch(e){}
   try{if(b&&!SY.id){SY=Object.assign({config:null,id:null},JSON.parse(b));try{localStorage.setItem(KS,b)}catch(e){}renderShare()}else if(SY.id&&!b)idbSet(KS,JSON.stringify(SY))}catch(e){}
 });
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Mise à jour : dès qu'une nouvelle version est installée, on recharge, mais jamais pendant une saisie ou une séance. */
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  const sw=navigator.serviceWorker,had=!!sw.controller;let ready=false;
+  const calm=()=>!run&&!el&&!$('#sheet').classList.contains('on')&&$('#sForm').hidden&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+  const maj=()=>{if(ready&&calm())location.reload()};
+  sw.addEventListener('controllerchange',()=>{if(!had)return;ready=true;if(performance.now()<10000)maj()});
+  sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(document.hidden)return;maj();r.update().catch(()=>{})})).catch(()=>{});
+}
 }
 </script>
 </body>
