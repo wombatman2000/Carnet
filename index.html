@@ -556,7 +556,8 @@ function renderToday(){
   const lg=[['var(--red)','Règles'],['var(--redp)','Prévues']];
   if(c.mode==='nat')lg.push(['var(--tealp)','Fenêtre fertile estimée']);
   if(c.mode==='pill')lg.push(['transparent','Sans comprimé']);
-  $('#leg').innerHTML=$('#leg2').innerHTML=lg.map(([col,l])=>`<span><i style="background:${col};${col==='transparent'?'border:1.5px solid var(--line)':''}"></i>${l}</span>`).join('');
+  const lgH=lg.map(([col,l])=>`<span><i style="background:${col};${col==='transparent'?'border:1.5px solid var(--line)':''}"></i>${l}</span>`).join('');
+  $('#leg').innerHTML=lgH;$('#leg2').innerHTML=lgH+'<span><i style="background:var(--teal);width:7px;height:7px"></i>Pilule prise</span><span><i style="background:var(--vio);width:7px;height:7px"></i>Séance faite</span>';
   renderPillCard();renderFore(c);
   $('#bPer').textContent=S.ongoing?'Mes règles sont finies':S.periods[t]?'Retirer les règles du jour':'Mes règles ont commencé';
   $('#bPer').style.cssText=S.ongoing?'background:var(--red);color:#fff':'';
