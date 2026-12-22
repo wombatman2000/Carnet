@@ -118,10 +118,11 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
   <div class="card"><div class="stats" id="cst"></div><p class="muted small" id="crange" style="text-align:center;margin:12px 0 0"></p></div>
   <div class="card" id="learn"></div>
   <div class="card"><details><summary>Comment les prévisions sont calculées</summary>
-    <p>Avec une pilule combinée à pause, l'appli apprend à quel jour de la pause tes saignements commencent et combien de temps ils durent, à partir de ce que tu notes, puis l'applique aux plaquettes suivantes.</p>
-    <p>Sans pilule : la date vient d'une moyenne pondérée de tes 6 derniers cycles, sans les cycles hors norme. L'appli rejoue chaque cycle passé comme si elle devait le prédire : l'erreur moyenne obtenue donne la fourchette affichée. Si tu notes des tests d'ovulation ou ta température au réveil, l'ovulation repérée sert à recalculer la date, car la phase après l'ovulation varie beaucoup moins d'un cycle à l'autre que celle d'avant. Une grande étude sur plus de 600 000 cycles (Bull et al., npj Digital Medicine, 2019) a montré que seuls 13 % des cycles durent 28 jours et que la durée varie d'un mois à l'autre : c'est pourquoi une fourchette est affichée plutôt qu'une date unique.</p>
-    <p>La fenêtre fertile est placée sur les 6 jours qui finissent environ 13 jours avant les règles suivantes (phase lutéale moyenne de 12,4 jours dans la même étude). C'est une estimation de calendrier, peu fiable : elle ne sert jamais de contraception.</p>
-    <p>Avec une pilule combinée à pause : les saignements dits « de privation » arrivent en général 2 à 3 jours après le dernier comprimé actif, donc la prévision suit ta plaquette et non tes cycles passés. Il n'y a alors pas de fenêtre fertile à afficher.</p>
+    <p><b>Avec une pilule à pause</b> : les saignements arrivent en général 2 à 3 jours après le dernier comprimé actif (notices officielles). L'appli apprend ton jour habituel et leur durée, puis suit tes plaquettes, y compris celles commencées plus tard que prévu. Sans données, elle compte 4 jours de saignements pour une pilule 24+4 et 5 jours pour une 21+7 (Christin-Maitre et al., Human Reproduction, 2011). Il n'y a pas de fenêtre fertile à afficher.</p>
+    <p><b>Ne pas saigner pendant une pause</b> arrive à environ 3 à 9 femmes sur 100 avec une 21+7 et 8 à 16 avec une 24+4 (essai publié dans l'International Journal of Women's Health, 2015). Les notices demandent de vérifier l'absence de grossesse si des comprimés ont été mal pris, ou après deux pauses de suite sans saignement.</p>
+    <p><b>Sans pilule</b> : l'appli part de la durée moyenne des cycles (29,3 jours, Bull et al., npj Digital Medicine, 2019), puis se cale sur les tiens, les plus récents comptant davantage. Elle tient compte du fait qu'un début de règles a pu ne pas être noté, et recalcule la date chaque jour quand les règles tardent (méthode inspirée de Li, Urteaga et al., JAMIA, 2022). La fourchette est réglée pour contenir la vraie date environ 8 fois sur 10.</p>
+    <p><b>Après l'arrêt de la pilule</b>, les saignements sous pilule ne comptent plus comme des cycles. Une étude a mesuré des cycles plus longs jusqu'au 9<sup>e</sup> après l'arrêt (Gnoth et al., 2002) : la fourchette est donc élargie pendant cette période.</p>
+    <p><b>Ovulation</b> : si tu notes un test positif ou ta température au réveil, la date est recalculée depuis l'ovulation. La fenêtre fertile couvre les 6 jours qui finissent environ 13 jours avant les règles. C'est une estimation peu fiable : elle ne sert jamais de contraception.</p>
   </details></div>
 </div></section>
 
@@ -204,6 +205,7 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
     <div id="pBox">
       <label class="f" for="pT">Type de plaquette</label><select id="pT"></select>
       <div class="row2"><div><label class="f" for="pS">1er comprimé de la plaquette en cours</label><input type="date" id="pS"></div><div><label class="f" for="pH">Heure de prise</label><input type="time" id="pH"></div></div>
+      <p class="muted small" id="pSmsg" style="margin:8px 0 0">Si une plaquette commence plus tard que prévu, change juste cette date : les anciennes restent en mémoire.</p>
       <h3 style="margin-top:18px">Être prévenue à l'heure</h3>
       <details><summary>Une alarme qui sonne (le plus sûr)</summary><p>Horloge › Alarmes › + › <b id="rH1">21:00</b> › Répéter : tous les jours › Libellé « Pilule ». Elle sonne même en mode silencieux.</p></details>
       <details><summary>Une notification chaque jour</summary><p>Raccourcis › Automatisation › + › <b>Heure de la journée</b> › <b id="rH2">21:00</b>, Quotidien › <b>Exécuter immédiatement</b> › Suivant › Nouveau raccourci vide › action <b>Afficher une notification</b> avec le texte « Pense à ta pilule ». Le même réglage peut être fait sur le téléphone de ton compagnon.</p></details>
@@ -306,8 +308,9 @@ body.partner nav{display:none}body.partner{padding-bottom:24px}
 const K='carnet-intime-v1',KR='carnet-intime-role';
 const DEF_SET={v:2,diam:'',sizes:5,goal:3,cycleLen:28,perLen:5};
 const DEF_PILL={on:false,type:'21-7',start:'',time:'21:00',log:{}};
+const TYPES={'21-7':{a:21,take:21,bleed:true,lab:'21 comprimés puis 7 jours d\'arrêt'},'21-7p':{a:21,take:28,bleed:true,lab:'21 actifs puis 7 placebos'},'24-4':{a:24,take:28,bleed:true,lab:'24 actifs puis 4 placebos'},'cont':{a:28,take:28,bleed:false,lab:'En continu, sans pause'}};
 const norm=o=>{o=o&&typeof o==='object'?o:{};const ob=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
-  return{...o,savedAt:+o.savedAt||0,ongoing:typeof o.ongoing==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.ongoing)?o.ongoing:null,periods:ob(o.periods),sym:ob(o.sym),lh:ob(o.lh),temp:ob(o.temp),sessions:Array.isArray(o.sessions)?o.sessions:[],set:Object.assign({},DEF_SET,{v:1},ob(o.set)),pill:Object.assign({},DEF_PILL,ob(o.pill),{log:ob(ob(o.pill).log)}),share:Object.assign({pill:false,next:false},ob(o.share))}};
+  return{...o,savedAt:+o.savedAt||0,ongoing:typeof o.ongoing==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.ongoing)?o.ongoing:null,periods:ob(o.periods),sym:ob(o.sym),lh:ob(o.lh),temp:ob(o.temp),sessions:Array.isArray(o.sessions)?o.sessions:[],set:Object.assign({},DEF_SET,{v:1},ob(o.set)),pill:Object.assign({},DEF_PILL,ob(o.pill),{log:ob(ob(o.pill).log),hist:(Array.isArray(ob(o.pill).hist)?o.pill.hist:[]).filter(h=>h&&/^\d{4}-\d\d-\d\d$/.test(h.b)&&/^\d{4}-\d\d-\d\d$/.test(h.start)&&TYPES[h.type])}),share:Object.assign({pill:false,next:false},ob(o.share))}};
 let S,hadLS=false;try{const raw=localStorage.getItem(K);hadLS=!!raw;S=norm(JSON.parse(raw))}catch(e){S=norm(null)}
 /* Copie de secours dans IndexedDB : si le stockage principal est vidé, on récupère tout. */
 const idbP=new Promise(res=>{try{const r=indexedDB.open('carnet',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
@@ -329,7 +332,7 @@ const hm=()=>{const n=new Date();return p2(n.getHours())+':'+p2(n.getMinutes())}
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 const fmt=s=>{const d=pd(s);return d.getDate()+' '+MOIS[d.getMonth()]};
-const fmtS=s=>{const d=pd(s);return d.getDate()+' '+MOIS[d.getMonth()].slice(0,4).replace(/\.$/,'')+(MOIS[d.getMonth()].length>4?'.':'')};
+const fmtS=s=>{const d=pd(s);return d.getDate()+' '+['janv.','févr.','mars','avril','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][d.getMonth()]};
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 const monday=s=>{const d=pd(s);return ymd(add(d,-((d.getDay()+6)%7)))};
 const cmp=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
@@ -343,7 +346,6 @@ const sizeShort=i=>{const d=diams()[i-1];return d?num(d):String(i)};
 const SYM=['Crampes','Fatigue','Maux de tête','Ballonnements','Seins sensibles','Humeur changeante','Douleurs au bas du dos','Spotting'];
 const RES=['Aucun inconfort','Pression','Tiraillement','Brûlure','Muscles qui se contractent','Saignement léger'];
 const ETA=['Respiration','Relaxation du périnée','Insertion','Maintien','Mouvements doux','Massage'];
-const TYPES={'21-7':{a:21,take:21,bleed:true,lab:'21 comprimés puis 7 jours d\'arrêt'},'21-7p':{a:21,take:28,bleed:true,lab:'21 actifs puis 7 placebos'},'24-4':{a:24,take:28,bleed:true,lab:'24 actifs puis 4 placebos'},'cont':{a:28,take:28,bleed:false,lab:'En continu, sans pause'}};
 
 const save=()=>{S.savedAt=Date.now();const j=JSON.stringify(S);if(lsOk){try{localStorage.setItem(K,j)}catch(e){$('#warn').style.display='block'}}idbSet(K,j);pushShare()};
 
@@ -353,15 +355,70 @@ function pillAt(P,s){
   const T=TYPES[P.type]||TYPES['21-7'],d=((diff(P.start,s)%28)+28)%28;
   return Object.assign({},T,{day:d+1,packStart:ymd(add(pd(s),-d)),toTake:d<T.take,active:d<T.a});
 }
-const pillToday=()=>pillAt(S.pill,today());
+/* Historique : S.pill.hist garde les plaquettes passées [{a,b,type,start}] (a inclus ou '', b exclu) ; la plaquette en cours vaut à partir de S.pill.from. */
+function segAt(h,s,log){
+  const Q=pillAt({on:true,type:h.type,start:h.start},s);if(!Q||Q.a>=28)return Q;
+  const k=diff(Q.packStart,h.b);if(k>7)return Q;
+  for(let i=0;i<k;i++)if((log||{})[ymd(add(pd(Q.packStart),i))])return Q;
+  return Object.assign(Q,{packStart:ymd(add(pd(Q.packStart),-28)),day:28,toTake:false,active:false,ext:true}); /* pause prolongée : cette plaquette n'a jamais été commencée */
+}
+function regAt(P,s){
+  if(!P)return null;
+  for(const h of P.hist||[])if(s<h.b&&(!h.a||s>=h.a))return segAt(h,s,P.log);
+  return P.on&&(!P.from||s>=P.from)?pillAt(P,s):null;
+}
+const pAt=s=>regAt(S.pill,s);
+const pillToday=()=>pAt(today());
+function pillSnap(){const p=S.pill,t=today();if(p.setAt!==t||!p.base){p.setAt=t;p.base={on:!!p.on,type:p.type,start:p.start,from:p.from||'',hist:(p.hist||[]).slice()}}return p.base}
+/* Changer la date ou le type : une date plus tardive ouvre une nouvelle plaquette et garde l'ancienne en mémoire ; le reste est une correction. */
+function pillSet(ch){
+  const p=S.pill,B=pillSnap(),w=Object.assign({type:p.type,start:p.start},ch);
+  const lastB=B.hist.length?B.hist[B.hist.length-1].b:'';
+  p.type=w.type;p.start=w.start;
+  if(!B.on||!B.start||w.start<=B.start||(w.type===B.type&&diff(B.start,w.start)%28===0)){
+    p.hist=B.hist.slice();p.from=!B.on&&lastB?(w.start>lastB?w.start:lastB):B.from;
+    const h=p.hist[p.hist.length-1];
+    if(B.on&&h&&B.from&&h.b===B.from&&w.start<B.from&&diff(w.start,B.from)<28&&(!h.a||w.start>h.a)){p.hist[p.hist.length-1]=Object.assign({},h,{b:w.start});p.from=w.start}
+    return false}
+  p.hist=B.hist.concat({a:B.from,b:w.start,type:B.type,start:B.start});p.from=w.start;return true;
+}
+function pillOff(){
+  const p=S.pill,B=pillSnap(),t=today();p.on=false;if(!B.on||!B.start)return;
+  const L=Object.keys(p.log).filter(d=>p.log[d]&&d<=t).sort().pop();
+  let b=L&&diff(L,t)<=60?ymd(add(pd(L),1)):t;if(B.from&&b<B.from)b=B.from;
+  p.hist=B.hist.concat({a:B.from,b,type:B.type,start:B.start,stop:true});
+}
+function pillOn(){
+  const p=S.pill,B=pillSnap();p.on=true;
+  if(B.on){p.type=B.type;p.start=B.start;p.from=B.from;p.hist=B.hist.slice();return}
+  if(!p.since)p.since=today();
+  if(!p.start||p.hist.length){p.start=today();p.from=p.hist.length?today():''}
+}
 
 /* --- prévisions personnalisées --- */
 const median=a=>{if(!a.length)return null;const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
-function predLen(prev){
-  if(!prev.length)return +S.set.cycleLen;
-  const med=median(prev),mad=median(prev.map(l=>Math.abs(l-med)))||1;
-  const ok=prev.filter(l=>Math.abs(l-med)<=Math.max(5,3*mad)).slice(-6);
-  let w=0,s=0;ok.forEach((l,i)=>{w+=i+1;s+=l*(i+1)});return s/w;
+/* Cycles naturels : modèle bayésien inspiré de Li, Urteaga et al. (JAMIA 2022) et Urteaga et al. (MLHC 2021).
+   Pour chaque durée habituelle m et chaque variabilité e, on calcule la vraisemblance des cycles notés (avec 5 % de chances
+   qu'un début de règles n'ait pas été noté), puis la répartition du prochain cycle sachant les jours déjà écoulés. */
+const tcdf=x=>{const t=x/Math.sqrt(5),a=Math.atan(t);return .5+(a+t/(1+t*t)*(1+2/(3*(1+t*t))))/Math.PI};
+const DMAX=120,SKIP=.05;let GRID=null;
+function pmf(m,e,lo,hi){const p=new Float64Array(DMAX+1);let z=0;for(let d=lo;d<=hi;d++){p[d]=tcdf((d+.5-m)/e)-tcdf((d-.5-m)/e);z+=p[d]}for(let d=lo;d<=hi;d++)p[d]/=z||1;return p}
+function grid(){
+  if(GRID)return GRID;GRID=[];
+  for(let m=21;m<=42;m+=.5)for(let e=.8;e<=9;e*=1.18){const one=pmf(m,e,15,90),two=pmf(2*m,e*Math.SQRT2,15,DMAX),mix=one.map((v,d)=>(1-SKIP)*v+SKIP*two[d]);GRID.push({m,e,one,two,mix})}
+  return GRID;
+}
+const quant=(P,x)=>{let c=0;for(let d=0;d<P.length;d++){c+=P[d];if(c>=x)return d}return P.length-1};
+const memo=new Map();
+function predCycle(lens,el,post){
+  const L=lens.slice(-12),pm=+S.set.cycleLen!==28?+S.set.cycleLen:29.3,key=L+'|'+el+'|'+post+'|'+pm;if(memo.has(key))return memo.get(key);
+  const ms=pm===29.3?2.8:2,le=Math.log(post?3.6:2.6),G=grid();let mx=-1e9;
+  const lw=G.map(g=>{let l=-.5*((g.m-pm)/ms)**2-.5*((Math.log(g.e)-le)/.55)**2;L.forEach((x,i)=>{l+=Math.pow(.94,L.length-1-i)*Math.log(g.mix[Math.min(DMAX,x)]+1e-7)});if(l>mx)mx=l;return l});
+  const P=new Float64Array(DMAX+1);let Z=0,mm=0,alive=0,gone=0;
+  G.forEach((g,i)=>{const w=Math.exp(lw[i]-mx);if(w<1e-6)return;Z+=w;mm+=w*g.m;let c=0;for(let d=0;d<=DMAX;d++){P[d]+=w*g.one[d];if(d<el)c+=g.one[d]}gone+=w*c;alive+=w*(1-c)});
+  let t=0;for(let d=0;d<=DMAX;d++){if(d<el)P[d]=0;t+=P[d]}for(let d=0;d<=DMAX;d++)P[d]/=t||1;
+  const r={med:quant(P,.5),lo:quant(P,.1),hi:quant(P,.9),typ:mm/Z,forgot:SKIP*gone/(SKIP*gone+(1-SKIP)*alive||1)};
+  if(memo.size>300)memo.clear();memo.set(key,r);return r;
 }
 function ovIn(a,b){
   const lo=ymd(add(pd(a),6));
@@ -373,41 +430,75 @@ function ovIn(a,b){
   return null;
 }
 const bleedLen=s=>{let n=0,d=pd(s);while(S.periods[ymd(d)]){n++;d=add(d,1)}return n};
+/* Nombre de jours depuis le dernier comprimé actif (0 = ce jour-là) ; null hors pilule. */
+function sinceActive(s){
+  const Q=pAt(s);
+  if(Q&&Q.active&&Q.day<=3&&Q.a===24){const Y=pAt(ymd(add(pd(s),-Q.day)));if(Y&&!Y.active){for(let k=1;k<=12;k++){const q=pAt(ymd(add(pd(s),-k)));if(q&&q.active&&q.day>3)return k}}}
+  if(Q&&Q.active)return Q.day>=Q.a-1&&Q.a<28?Q.day-Q.a:null;
+  for(let k=1;k<=10;k++){const q=pAt(ymd(add(pd(s),-k)));if(q&&q.active)return k}
+  return null;
+}
+/* Pauses entre deux dates : dernier comprimé actif (d0), durée de la pause, saignement noté ou non. */
+function pauses(from,to,starts){
+  const R=[];let y=pAt(ymd(add(pd(from),-1)));
+  for(let d=pd(from);ymd(d)<=to;d=add(d,1)){const s=ymd(d),Q=pAt(s);
+    if(y&&y.active&&(!Q||!Q.active)&&y.a<28){const d0=ymd(add(d,-1));R.push({d0,len:28-y.a,start:starts.find(x=>{const k=diff(d0,x);return k>=-1&&k<=28-y.a+3})||[0,1,2,3,4,5,6,7].map(k=>ymd(add(pd(d0),k))).find(x=>S.periods[x])||null})}y=Q}
+  return R;
+}
+const shrinkSd=(a,c,s0,n0)=>Math.sqrt((n0*s0*s0+a.reduce((x,v)=>x+(v-c)**2,0))/(n0+a.length));
 function cyc(){
   const t=today(),days=Object.keys(S.periods).sort();
   const starts=days.filter(d=>!S.periods[ymd(add(pd(d),-1))]);
-  const lens=[],pairs=[];for(let i=1;i<starts.length;i++){const l=diff(starts[i-1],starts[i]);if(l>=15&&l<=60){lens.push(l);pairs.push([starts[i-1],starts[i]])}}
-  const errs=[];for(let i=1;i<lens.length;i++)errs.push(Math.abs(Math.round(predLen(lens.slice(0,i)))-lens[i]));
+  const P=pillToday(),hist=S.pill.hist||[],stopH=!S.pill.on&&hist.length&&hist[hist.length-1].stop?hist[hist.length-1]:null;
+  /* dernier comprimé actif avant l'arrêt : les cycles naturels ne comptent qu'à partir des saignements qui suivent */
+  let lastAct=null;if(stopH)for(let k=1;k<=28&&!lastAct;k++){const d=ymd(add(pd(stopH.b),-k)),q=pAt(d);if(q&&q.active)lastAct=d}
+  const nStarts=P?[]:lastAct?starts.filter(s=>diff(lastAct,s)>=-1):starts;
+  const lens=[],pairs=[];for(let i=1;i<nStarts.length;i++){const l=diff(nStarts[i-1],nStarts[i]);if(l>=15&&l<=90){lens.push(l);pairs.push([nStarts[i-1],nStarts[i]])}}
+  const post=!!lastAct&&lens.length<9;
+  const last=nStarts[nStarts.length-1]||(P?starts[starts.length-1]:null)||null;
+  const el=last&&!P?Math.max(15,diff(last,t)):0,N=predCycle(lens,el,post),avg=Math.round(N.typ);
+  const real=lens.filter(l=>l<=1.6*N.typ),skipped=lens.filter(l=>l>1.6*N.typ);
+  const errs=[];for(let i=1;i<lens.length;i++)if(lens[i]<=1.6*N.typ)errs.push(Math.abs(predCycle(lens.slice(0,i),15,post).med-lens[i]));
   const mae=errs.length>=2?avgOf(errs.slice(-6)):null;
-  const avg=Math.round(predLen(lens));
-  const sdv=lens.length>=2?Math.sqrt(avgOf(lens.map(l=>(l-avgOf(lens))**2))):3;
-  const spread=Math.min(7,Math.max(1,Math.round(mae!=null?mae:sdv)));
-  const pls=starts.filter(x=>x!==S.ongoing).map(bleedLen),pavg=pls.length?Math.round(median(pls.slice(-6))):+S.set.perLen;
+  const under=s=>sinceActive(s)!=null,T=P&&P.bleed?P:null;
+  const pls=starts.filter(x=>x!==S.ongoing&&(T?under(x):!under(x)||!hist.length&&!S.pill.on)).map(bleedLen);
+  const pavg=pls.length?Math.round(median(pls.slice(-6))):T&&+S.set.perLen===5&&T.a===24?4:+S.set.perLen;
   const lut=[];pairs.forEach(([a,b])=>{const o=ovIn(a,b);if(o){const L=diff(o.d,b);if(L>=7&&L<=19)lut.push(L)}});
   const luteal=lut.length?Math.round(median(lut.slice(-6))):13;
-  const last=starts[starts.length-1]||null,P=pillToday(),pred=new Set(),fert=new Set();
-  let next=null,lo=null,hi=null,mode='none',ov=null,off=3,offN=0,offErr=null,missed=0;
-  if(P&&P.bleed){
+  const pred=new Set(),fert=new Set();
+  let next=null,lo=null,hi=null,mode='none',ov=null,off=3,offN=0,offErr=null,missed=0,quiet=null,dry=0,wait=false,late=0;
+  if(T){
     mode='pill';
-    const offs=[];starts.forEach(s=>{const Q=pillAt(S.pill,s);if(Q&&Q.day>=Q.a-1&&Q.day<=Q.a+6)offs.push(Q.day-Q.a)});
-    if(offs.length){off=Math.round(median(offs.slice(-6)));offN=offs.length;const e=[];for(let i=1;i<offs.length;i++)e.push(Math.abs(Math.round(median(offs.slice(Math.max(0,i-6),i)))-offs[i]));offErr=e.length?avgOf(e):null}
-    const len=Math.max(1,Math.min(7,pavg));
-    for(let k=-1;k<=3;k++){const st=add(pd(P.packStart),28*k+P.a+off-1);
-      for(let i=0;i<len;i++){const s=ymd(add(st,i));if(s>=t&&!S.periods[s])pred.add(s)}
-      if(!next&&ymd(add(st,len-1))>=t)next=ymd(st)}
-    const sp=offErr!=null?Math.max(1,Math.round(offErr)):1;lo=ymd(add(pd(next),-sp));hi=ymd(add(pd(next),sp));
-    for(let i=0;i<P.day-1;i++){const s=ymd(add(pd(P.packStart),i)),Q=pillAt(S.pill,s);if(Q&&Q.active&&!S.pill.log[s])missed++}
+    const offs=starts.map(sinceActive).filter(k=>k!=null&&k<=10).slice(-6);offN=offs.length;
+    if(offN)off=offN>=3?Math.round(median(offs)):Math.round((3+offs.reduce((x,v)=>x+v,0))/(offN+1));
+    if(offN>=2)offErr=avgOf(offs.map(k=>Math.abs(k-off)));
+    const half=Math.max(1,Math.round(1.28*shrinkSd(offs,off,1.3,2))),len=Math.max(1,Math.min(7,pavg));
+    const all=pauses(ymd(add(pd(t),-75)),ymd(add(pd(t),120)),starts);
+    for(const z of all){const st=add(pd(z.d0),off),end=ymd(add(st,Math.max(len-1,half)));
+      if(z.start){if(z.start<=t&&bleedLen(z.start)<len&&S.ongoing===z.start)for(let i=0;i<len;i++){const s=ymd(add(pd(z.start),i));if(s>t)pred.add(s)}continue}
+      if(end<t)continue;
+      for(let i=0;i<len;i++){const s=ymd(add(st,i));if(s>=t)pred.add(s)}
+      if(!next){next=ymd(st);lo=ymd(add(st,-Math.min(half,Math.max(0,off))));hi=ymd(add(st,half))}}
+    /* pauses déjà passées sans saignement noté, à partir du premier saignement connu */
+    const seen=starts[0],past=all.filter(z=>seen&&z.d0>seen&&ymd(add(pd(z.d0),z.len+3))<t);
+    for(let i=past.length-1;i>=0&&!past[i].start;i--)dry++;
+    const cur=all.filter(z=>z.d0<t&&diff(z.d0,t)<=z.len+3).pop();
+    if(cur&&!cur.start&&diff(cur.d0,t)>off)quiet={k:diff(cur.d0,t),a:28-cur.len};
+    for(let i=0;i<P.day-1&&!P.ext;i++){const s=ymd(add(pd(P.packStart),i)),Q=pAt(s);if(Q&&Q.active&&!S.pill.log[s])missed++}
   }else if(P){mode='cont'}
+  else if(lastAct&&!nStarts.length){mode='nat';wait=true}
   else if(last){
     mode='nat';ov=ovIn(last,ymd(add(pd(t),1)));let st0;
-    if(ov){st0=add(pd(ov.d),luteal);const sp=lut.length>=2?Math.max(1,Math.round((Math.max(...lut)-Math.min(...lut))/2)):1;lo=ymd(add(st0,-sp));hi=ymd(add(st0,sp))}
-    else{st0=add(pd(last),avg);lo=ymd(add(st0,-spread));hi=ymd(add(st0,spread))}
-    next=ymd(st0);
-    for(let k=0;k<3;k++){const st=add(st0,avg*k);
-      for(let i=0;i<pavg;i++){const s=ymd(add(st,i));if(s>=t&&!S.periods[s])pred.add(s)}
-      const o=k===0&&ov?pd(ov.d):add(st,-luteal);for(let i=-5;i<=0;i++)fert.add(ymd(add(o,i)))}
+    if(ov){const e=Math.max(.8,shrinkSd(lut.slice(-6),luteal,1.6,2)),Q=pmf(luteal,e,5,24),ge=Math.max(5,diff(ov.d,t));let z=0;for(let d=0;d<=24;d++){if(d<ge)Q[d]=0;z+=Q[d]}
+      if(z>1e-6){for(let d=0;d<=24;d++)Q[d]/=z;const at=x=>add(pd(ov.d),quant(Q,x));st0=at(.5);lo=ymd(at(.1));hi=ymd(at(.9))}else ov=null}
+    if(!ov){st0=add(pd(last),N.med);lo=ymd(add(pd(last),N.lo));hi=ymd(add(pd(last),N.hi));late=diff(last,t)-predCycle(lens,15,post).hi}
+    if(diff(last,t)>60){wait=true}
+    else{next=ymd(st0);
+      for(let k=0;k<3;k++){const st=add(st0,avg*k);
+        for(let i=0;i<pavg;i++){const s=ymd(add(st,i));if(s>=t&&!S.periods[s])pred.add(s)}
+        const o=k===0&&ov?pd(ov.d):add(st,-luteal);for(let i=-5;i<=0;i++)fert.add(ymd(add(o,i)))}}
   }
-  return{starts,lens,avg,spread,mae,errs,pavg,luteal,lutN:lut.length,last,next,lo,hi,mode,pred,fert,ov,off,offN,offErr,missed,day:last?diff(last,t)+1:null};
+  return{starts,lens,real,skipped,avg,mae,errs,pavg,luteal,lutN:lut.length,last,next,lo,hi,mode,pred,fert,ov,off,offN,offErr,missed,quiet,dry,wait,late,post,forgot:N.forgot,stopped:!!lastAct,day:last?diff(last,t)+1:null};
 }
 function symPat(starts){
   const out={},res={};if(starts.length<2)return res;
@@ -444,8 +535,11 @@ function renderToday(){
   $('#ring').innerHTML=dots;
   const sub=()=>{if(S.periods[t])return['Règles en cours',''];if(!c.next)return['',''];const l=diff(t,c.next);
     if(l>0)return[`Règles dans ${l} jour${l>1?'s':''}`,c.lo!==c.hi?`entre le ${fmt(c.lo)} et le ${fmt(c.hi)}`:`vers le ${fmt(c.next)}`];
-    if(l===0)return['Règles prévues aujourd\'hui',''];return[`Retard de ${-l} jour${l<-1?'s':''}`,c.mode==='pill'?'':'sur la date estimée']};
+    if(l===0)return['Règles possibles aujourd\'hui',c.hi>t?`ou d'ici le ${fmt(c.hi)}`:''];
+    return c.mode==='pill'?['Pas de saignement noté','Ça peut arriver']:['Règles attendues','']};
   if(c.mode==='pill'||c.mode==='cont'){const s=sub();center=`<small>Plaquette</small><b>${P.day}</b><span>${P.toTake?(P.active?'Comprimé actif':'Placebo'):'Semaine d\'arrêt'}</span><em>${esc(c.mode==='cont'?'Prise en continu':s[0])}</em>`}
+  else if(c.wait&&c.stopped&&!c.last)center='<small>Pilule arrêtée</small><b style="font-size:40px">—</b><span>Note tes prochains saignements</span><em>la prévision repartira de là</em>';
+  else if(c.wait)center=`<small>Jour du cycle</small><b>${c.day}</b><span>Pas de date fiable</span><em>note tes prochaines règles</em>`;
   else if(!c.last)center='<small>Bienvenue</small><b style="font-size:40px">—</b><span>Note le 1er jour de tes règles</span><em>dans Calendrier</em>';
   else{const s=sub();center=`<small>Jour du cycle</small><b>${c.day}</b><span>${esc(s[0])}</span><em>${esc(s[1])}</em>`}
   $('#ringc').innerHTML=center;
@@ -470,9 +564,15 @@ function renderFore(c){
   let h='';
   if(c.mode==='nat'&&c.ov)h+=`<p style="margin:0 0 6px"><b>Ovulation repérée vers le ${esc(fmt(c.ov.d))}</b> (${esc(c.ov.src)}) : la date des règles est affinée.</p>`;
   if(c.mode==='pill'&&c.missed)h+=`<p style="margin:0 0 6px;color:var(--red)"><b>${c.missed} comprimé${c.missed>1?'s':''} non coché${c.missed>1?'s':''}</b> dans cette plaquette. En cas d'oubli réel, suis la notice ; des saignements peuvent arriver plus tôt.</p>`;
+  const nt=(x,w)=>`<p style="margin:0 0 6px"${w?'':' class="muted"'}>${x}</p>`;
+  if(c.mode==='pill'&&c.dry>=2)h+=nt('<b>Aucun saignement noté sur les deux dernières pauses.</b> Si ce n\'est pas un oubli de saisie, assure-toi que tu n\'es pas enceinte avant de continuer (test, pharmacie ou sage-femme) : c\'est la consigne des notices.',1);
+  else if(c.quiet)h+=nt(`<b>Pas de saignement pour l'instant : ça arrive.</b> À chaque pause, environ ${c.quiet.a===24?'8 à 16':'3 à 9'} femmes sur 100 ne saignent pas avec ce type de pilule. Si tu as oublié des comprimés, vérifie par un test que tu n'es pas enceinte et demande conseil en pharmacie.`,1);
+  if(c.mode==='nat'&&c.wait&&c.last)h+=nt('<b>Plus de 60 jours depuis les dernières règles notées.</b> S\'il en manque, ajoute-les dans Calendrier. Sinon, fais un test si une grossesse est possible, et parles-en à ta sage-femme ou ton médecin après 3 mois sans règles.',1);
+  else if(c.mode==='nat'&&!c.ov&&c.late>0)h+=nt((c.forgot>.35?'<b>As-tu oublié de noter des règles ?</b> Tu peux les ajouter dans Calendrier. ':'<b>Ce cycle est plus long que d\'habitude.</b> ')+'La prévision se recalcule chaque jour. Si une grossesse est possible, un test te le dira.',1);
+  if(c.mode==='nat'&&c.post)h+=nt('Après l\'arrêt de la pilule, les cycles peuvent rester plus longs et irréguliers pendant plusieurs mois : la fourchette est plus large exprès.');
   if(a.length)h+=`<p style="margin:0">D'habitude à ce moment de ton cycle : <b>${a.map(x=>esc(x.toLowerCase())).join(', ')}</b>.</p>`;
   if(b.length)h+=`<p style="margin:4px 0 0" class="muted">Demain, souvent : ${b.map(x=>esc(x.toLowerCase())).join(', ')}.</p>`;
-  el.hidden=!h;el.innerHTML=h?'<h3 style="margin-bottom:8px">Selon tes cycles passés</h3>'+h:'';
+  el.hidden=!h;el.innerHTML=h?'<h3 style="margin-bottom:8px">En ce moment</h3>'+h:'';
 }
 function renderLearn(c){
   const R=[];const row=(k,v)=>R.push(`<div class="set" style="grid-template-columns:minmax(0,1fr) auto"><span>${k}</span><b style="text-align:right">${v}</b></div>`);
@@ -480,19 +580,20 @@ function renderLearn(c){
     if(c.mode==='pill'){row('Début des saignements',c.offN?`${c.off<=0?'avant la pause':c.off+'<sup>e</sup> jour de pause'}`:'3<sup>e</sup> jour de pause (habituel)');
       row('Appris sur',c.offN?`${c.offN} plaquette${c.offN>1?'s':''}`:'pas encore de données');
       row('Durée des saignements',`${c.pavg} j`);
-      if(c.offErr!=null)row('Précision passée',`± ${num(Math.max(0.5,c.offErr).toFixed(1))} j`)}
+      if(c.offErr!=null)row('Précision passée',`± ${num(Math.max(0.5,c.offErr).toFixed(1))} j`);if((S.pill.hist||[]).length)row('Plaquettes gardées en mémoire',`${S.pill.hist.length+1} périodes`)}
     else row('Prise continue','saignements non prévisibles');
   }else if(c.lens.length){
-    const mn=Math.min(...c.lens.slice(-6)),mx=Math.max(...c.lens.slice(-6)),rg=mx-mn;
-    row('Cycle personnel',`${c.avg} j <span class="muted" style="font-weight:400">(${mn} à ${mx})</span>`);
-    row('Régularité',rg<=3?'régulier':rg<=7?'un peu variable':'irrégulier');
-    row('Précision des prévisions',c.mae!=null?`± ${num(c.mae.toFixed(1))} j`:'après 3 cycles');
+    const r6=c.real.slice(-6),mn=Math.min(...r6),mx=Math.max(...r6),rg=mx-mn;
+    row('Cycle personnel',`${c.avg} j${r6.length?` <span class="muted" style="font-weight:400">(${r6.length===1?'noté : '+mn:mn===mx?'toujours '+mn:mn+' à '+mx})</span>`:''}`);
+    if(r6.length>1)row('Régularité',rg<=3?'régulier':rg<=7?'un peu variable':'irrégulier');
+    row('Erreur moyenne passée',c.mae!=null?`± ${num(c.mae.toFixed(1))} j`:'après 3 cycles');
+    if(c.skipped.length)row('Règles sans doute non notées',c.skipped.map(x=>x+' j').join(', '));
     row('Après l\'ovulation',c.lutN?`${c.luteal} j (mesuré sur ${c.lutN})`:'13 j (moyenne)');
   }else row('Cycles notés','pas encore assez');
   row('Durée des règles',`${c.pavg} j`);
   const pat=symPat(c.starts);
   Object.entries(pat).forEach(([x,v])=>row(esc(x),v.days.length===1?relLab(v.days[0]):`${relLab(v.days[0])} → ${relLab(v.days[v.days.length-1])}`));
-  const nC=c.mode==='pill'?c.offN:c.lens.length,conf=nC>=6?'élevée':nC>=3?'moyenne':'faible';
+  const nC=c.mode==='pill'?c.offN:c.real.length,conf=nC>=6?'élevée':nC>=3?'moyenne':'faible';
   $('#learn').innerHTML=`<h3>Ce que l'appli a appris</h3><p class="muted small" style="margin:4px 0 8px">Fiabilité ${conf} · J1 = premier jour des règles.</p>`+R.join('')+(nC<3?'<p class="muted small" style="margin:10px 0 0">Plus elle note de cycles (même passés, depuis le calendrier), plus les prévisions deviennent les siennes.</p>':'');
 }
 function pillState(P,log,time,s,now){
@@ -506,13 +607,13 @@ function renderPillCard(){
   if(!S.pill.on){el.innerHTML='<div class="pill"><div class="bl">+</div><div><p class="t">Suivi de pilule</p><p class="muted">Active-le dans Réglages pour cocher ta prise et avoir un rappel.</p></div></div>';return}
   if(!P){el.innerHTML='<p class="muted" style="margin:0">Indique la date du 1er comprimé de ta plaquette dans Réglages.</p>';return}
   const st=pillState(P,S.pill.log,S.pill.time,t,hm());
-  const T=TYPES[S.pill.type];
+  const T=P;
   let title,sub,btn='';
-  if(st==='pause'){const r=add(pd(P.packStart),28);title='Semaine d\'arrêt';sub=`Nouvelle plaquette le ${JOURS[r.getDay()]} ${fmt(ymd(r))}`}
+  if(st==='pause'){let r=new Date();for(let k=1;k<=40;k++){r=add(pd(t),k);const q=pAt(ymd(r));if(q&&q.toTake)break}title=P.a===24?'Pause':'Semaine d\'arrêt';sub=`Nouvelle plaquette le ${JOURS[r.getDay()]} ${fmt(ymd(r))}`}
   else if(st==='ok'){title=`Prise à ${S.pill.log[t]}`;sub=`Comprimé ${P.day} sur ${T.take}`;btn=`<div class="tk"><label for="pTm">Heure de prise</label><input type="time" id="pTm" value="${esc(S.pill.log[t])}"></div><button class="big" id="pUndo" style="background:var(--bg)">Annuler la prise</button>`}
   else{title=st==='late'?'Pas encore prise':'À prendre à '+S.pill.time;sub=st==='late'?`Prévue à ${S.pill.time} · comprimé ${P.day}`:`Comprimé ${P.day} sur ${T.take}`;btn=`<div class="tk"><label for="pTm">Heure de prise</label><input type="time" id="pTm" value="${esc(pTmVal||hm())}"></div><button class="big go" id="pTake">J'ai pris ma pilule</button>`}
   let strip='';
-  for(let k=6;k>=0;k--){const s=ymd(add(new Date(),-k)),Q=pillAt(S.pill,s),ok=!!S.pill.log[s];const cl=!Q||!Q.toTake?'p':ok?'y':k===0?'':'n';const j=JOURS[pd(s).getDay()];
+  for(let k=6;k>=0;k--){const s=ymd(add(new Date(),-k)),Q=pAt(s),ok=!!S.pill.log[s];const cl=!Q||!Q.toTake?'p':ok?'y':k===0?'':'n';const j=JOURS[pd(s).getDay()];
     strip+=Q&&Q.toTake?`<button data-pd="${s}" aria-pressed="${ok}" aria-label="Pilule du ${j} ${fmt(s)} : ${ok?'prise, toucher pour annuler':'toucher si prise'}"><i class="${cl}">${ok?'✓':''}</i>${j.slice(0,2)}</button>`:`<div><i class="${cl}"></i>${j.slice(0,2)}</div>`}
   el.innerHTML=`<div class="pill ${st}"><div class="bl">${st==='ok'?'✓':P.day}</div><div><p class="t">${esc(title)}</p><p class="muted">${esc(sub)}</p></div></div>${btn}<div class="strip">${strip}</div><p class="muted small" style="margin:8px 0 0;text-align:center">Touche un rond pour dire que la pilule a été prise ce jour-là.</p>`;
   el.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{const d=b.dataset.pd;if(S.pill.log[d])delete S.pill.log[d];else S.pill.log[d]=d===today()?hm():S.pill.time;save();renderAll()});
@@ -558,9 +659,9 @@ function renderCal(){
   const nx=c.next?fmtS(c.next):'—';
   $('#cst').innerHTML=c.mode==='pill'||c.mode==='cont'
     ?`<div><b>28</b><span>jours par plaquette</span></div><div><b>${c.pavg}</b><span>jours de règles</span></div><div><b>${esc(nx)}</b><span>prochains saignements</span></div>`
-    :`<div><b>${c.avg}</b><span>jours de cycle${c.lens.length?'':' (réglage)'}</span></div><div><b>${c.pavg}</b><span>jours de règles</span></div><div><b>${esc(nx)}</b><span>prochaines règles</span></div>`;
+    :`<div><b>${c.avg}</b><span>jours de cycle${c.lens.length?'':+S.set.cycleLen===28?' (moyenne)':' (réglage)'}</span></div><div><b>${c.pavg}</b><span>jours de règles</span></div><div><b>${esc(nx)}</b><span>prochaines règles</span></div>`;
   renderLearn(c);
-  $('#crange').textContent=c.mode==='nat'?(c.lens.length?`Fourchette probable : du ${fmt(c.lo)} au ${fmt(c.hi)}${c.ov?', affinée par l\'ovulation repérée':`, d'après ${c.lens.length} cycle${c.lens.length>1?'s':''} noté${c.lens.length>1?'s':''}`}.`:'Note au moins deux débuts de règles pour une prévision personnelle.'):c.mode==='pill'?(c.lo!==c.hi?`Fourchette probable : du ${fmt(c.lo)} au ${fmt(c.hi)}, calée sur ta plaquette.`:'Prévision calée sur ta plaquette et tes saignements passés.'):c.mode==='cont'?'En prise continue, les saignements ne sont pas prévisibles : note-les quand ils arrivent.':'';
+  $('#crange').textContent=c.mode==='nat'?(c.wait?'Note tes prochaines règles : la prévision repartira de là.':c.last?`Environ 8 chances sur 10 entre le ${fmt(c.lo)} et le ${fmt(c.hi)}${c.ov?', affinée par l\'ovulation repérée':c.lens.length?`, d'après ${c.lens.length} cycle${c.lens.length>1?'s':''} noté${c.lens.length>1?'s':''}`:', d\'après la moyenne des femmes : note au moins deux débuts de règles pour une prévision personnelle'}.`:'Note le début de tes règles pour avoir une prévision.'):c.mode==='pill'?(c.lo!==c.hi?`Fourchette probable : du ${fmt(c.lo)} au ${fmt(c.hi)}, calée sur ta plaquette.`:'Prévision calée sur ta plaquette et tes saignements passés.'):c.mode==='cont'?'En prise continue, les saignements ne sont pas prévisibles : note-les quand ils arrivent.':'';
 }
 $('#rgGo').onclick=()=>{
   const a=$('#rgA').value,t=today(),m=$('#rgMsg');
@@ -585,9 +686,9 @@ function drawDay(){$('#dFl').style.display=$('#dP').checked?'block':'none';$('#d
 function openDay(s){
   dDay=s;const p=S.periods[s];dFlow=p?(p.f??1):1;dSym=(S.sym[s]||[]).slice();
   const d=pd(s);$('#dT').textContent=cap(JOURS[d.getDay()])+' '+fmt(s);
-  $('#dP').checked=!!p;const Q=pillAt(S.pill,s);
+  $('#dP').checked=!!p;const Q=pAt(s);
   dDur=Math.max(1,Math.min(10,cyc().pavg));$('#dFillL').style.display=!p&&!S.periods[ymd(add(d,-1))]&&s<today()?'block':'none';
-  $('#dOv').style.display=S.pill.on?'none':'block';$('#dLh').checked=!!S.lh[s];$('#dTmp').value=S.temp[s]!=null?num(S.temp[s]):'';$('#dPillL').style.display=Q&&Q.toTake&&s<=today()?'block':'none';$('#dPill').checked=!!S.pill.log[s];$('#dPillH').value=S.pill.log[s]||(s===today()?hm():S.pill.time);$('#dPillT').style.display=$('#dPill').checked?'flex':'none';
+  $('#dOv').style.display=Q?'none':'block';$('#dLh').checked=!!S.lh[s];$('#dTmp').value=S.temp[s]!=null?num(S.temp[s]):'';$('#dPillL').style.display=Q&&Q.toTake&&s<=today()?'block':'none';$('#dPill').checked=!!S.pill.log[s];$('#dPillH').value=S.pill.log[s]||(s===today()?hm():S.pill.time);$('#dPillT').style.display=$('#dPill').checked?'flex':'none';
   const n=S.sessions.filter(e=>e.date===s);$('#dSe').textContent=n.length?`${n.length} séance${n.length>1?'s':''} ce jour-là.`:'';
   drawDay();$('#sheet').classList.add('on');
 }
@@ -601,7 +702,7 @@ $('#dC').onclick=closeDay;$('#sheet').onclick=e=>{if(e.target.id==='sheet')close
 $('#dF').onsubmit=e=>{e.preventDefault();
   if(!$('#dP').checked&&S.ongoing&&dDay>=S.ongoing){if(dDay===S.ongoing){S.ongoing=null}else{S.ongoing=null;for(let i=0;i<=20;i++)delete S.periods[ymd(add(pd(dDay),i))];}}
   if($('#dP').checked){S.periods[dDay]={f:dFlow};if($('#dFillL').style.display!=='none'){const n=dDur-1;for(let i=1;i<=n;i++){const x=ymd(add(pd(dDay),i));if(x<=today()&&!S.periods[x])S.periods[x]={f:i<2?2:1}}}}else delete S.periods[dDay];
-  if(!S.pill.on){if($('#dLh').checked)S.lh[dDay]=true;else delete S.lh[dDay];const tv=parseFloat($('#dTmp').value.replace(',','.'));if(tv>=34&&tv<=42)S.temp[dDay]=Math.round(tv*100)/100;else delete S.temp[dDay]}
+  if($('#dOv').style.display!=='none'){if($('#dLh').checked)S.lh[dDay]=true;else delete S.lh[dDay];const tv=parseFloat($('#dTmp').value.replace(',','.'));if(tv>=34&&tv<=42)S.temp[dDay]=Math.round(tv*100)/100;else delete S.temp[dDay]}
   if(dSym.length)S.sym[dDay]=dSym;else delete S.sym[dDay];
   if($('#dPillL').style.display!=='none'){if($('#dPill').checked){const v=$('#dPillH').value;S.pill.log[dDay]=/^\d\d:\d\d$/.test(v)?v:(S.pill.log[dDay]||S.pill.time)}else delete S.pill.log[dDay]}
   save();closeDay();renderAll()};
@@ -720,9 +821,9 @@ function renderSet(){
 }
 SETS.forEach(([id,k,lo,hi])=>{$('#'+id).onchange=()=>{const v=Math.round(+$('#'+id).value);if(v>=lo&&v<=hi){S.set[k]=v;save();renderAll()}else $('#'+id).value=S.set[k]}});
 $('#sD').onchange=()=>{S.set.diam=$('#sD').value.trim();save();renderAll()};
-$('#pOn').onchange=()=>{S.pill.on=$('#pOn').checked;if(S.pill.on&&!S.pill.since)S.pill.since=today();if(S.pill.on&&!S.pill.start)S.pill.start=today();save();renderAll()};
-$('#pT').onchange=()=>{S.pill.type=$('#pT').value;save();renderAll()};
-$('#pS').onchange=()=>{if($('#pS').value){S.pill.start=$('#pS').value;save();renderAll()}};
+$('#pOn').onchange=()=>{$('#pOn').checked?pillOn():pillOff();$('#pSmsg').textContent=S.pill.on&&S.pill.start===today()?'Vérifie la date du 1er comprimé ci-dessus.':'';save();renderAll()};
+$('#pT').onchange=()=>{pillSet({type:$('#pT').value});save();renderAll()};
+$('#pS').onchange=()=>{if($('#pS').value){const k=pillSet({start:$('#pS').value});$('#pSmsg').textContent=k?'Nouvelle plaquette enregistrée. Les précédentes restent en mémoire.':'Date corrigée.';save();renderAll()}};
 $('#pH').onchange=()=>{if($('#pH').value){S.pill.time=$('#pH').value;save();renderAll()}};
 $('#shP').onchange=()=>{S.share.pill=$('#shP').checked;save()};
 $('#shN').onchange=()=>{S.share.next=$('#shN').checked;save()};
@@ -730,8 +831,7 @@ function ics(){
   const P=pillToday(),[hh,mm]=S.pill.time.split(':'),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',t=today();
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Intimity//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
   const ev=(d,count,i)=>L.push('BEGIN:VEVENT',`UID:pilule-${d}-${i}@carnet`,`DTSTAMP:${st}`,`DTSTART:${d.replace(/-/g,'')}T${hh}${mm}00`,'DURATION:PT5M',`RRULE:FREQ=DAILY;COUNT=${count}`,'SUMMARY:Prendre la pilule','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Prendre la pilule','TRIGGER:PT0M','END:VALARM','END:VEVENT');
-  if(P.take===28)ev(t,365,0);
-  else for(let k=0;k<14;k++){const ps=ymd(add(pd(P.packStart),28*k)),off=Math.max(0,diff(ps,t));if(off<P.take)ev(ymd(add(pd(ps),off)),P.take-off,k)}
+  let a=null,n=0,k=0;for(let i=0;i<=392;i++){const d=ymd(add(pd(t),i)),q=pAt(d),on=i<392&&q&&q.toTake;if(on){if(!a)a=d;n++}else if(a){ev(a,n,k++);a=null;n=0}}
   L.push('END:VCALENDAR');return L.join('\r\n');
 }
 $('#bIcs').onclick=()=>{
@@ -783,7 +883,7 @@ const errLab=e=>{const c=(e&&e.code)||'';return c.includes('permission')?'Accès
 let pushing=Promise.resolve(),lastPush='';
 function shareDoc(){
   const o={at:Date.now()};
-  if(S.share.pill&&S.pill.on&&S.pill.start){const log={};for(let k=0;k<14;k++){const s=ymd(add(new Date(),-k));if(S.pill.log[s])log[s]=S.pill.log[s]}o.pill={type:S.pill.type,start:S.pill.start,time:S.pill.time,log}}
+  if(S.share.pill&&S.pill.on&&S.pill.start){const log={};for(let k=0;k<14;k++){const s=ymd(add(new Date(),-k));if(S.pill.log[s])log[s]=S.pill.log[s]}o.pill={type:S.pill.type,start:S.pill.start,time:S.pill.time,log};const h=(S.pill.hist||[]).filter(x=>x.b>ymd(add(new Date(),-14)));if(h.length||S.pill.from){o.pill.hist=h.map(x=>({a:x.a,b:x.b,type:x.type,start:x.start}));o.pill.from=S.pill.from||''}}
   if(S.share.next){const c=cyc();if(c.next)o.next={date:c.next,lo:c.lo,hi:c.hi,mode:c.mode}}
   return o;
 }
@@ -822,18 +922,18 @@ function drawPartner(d){
   lastDoc=d;const box=$('#pvBox'),t=today(),now=hm();
   if(!d||(!d.pill&&!d.next)){box.className='pv';box.innerHTML='<div class="bl">–</div><h2>Rien de partagé</h2><p class="muted">Elle peut choisir quoi partager dans Réglages de son carnet.</p>';$('#pvNext').hidden=$('#pvWeek').hidden=true;$('#pvUp').textContent='';return}
   if(d.pill){
-    const pill=Object.assign({on:true},d.pill),log=d.pill.log&&typeof d.pill.log==='object'?d.pill.log:{},P=pillAt(pill,t),time=String(d.pill.time||'');
+    const pill=Object.assign({on:true},d.pill,{hist:(Array.isArray(d.pill.hist)?d.pill.hist:[]).filter(h=>h&&TYPES[h.type]&&h.b&&h.start)}),log=d.pill.log&&typeof d.pill.log==='object'?d.pill.log:{},P=regAt(pill,t),time=String(d.pill.time||'');
     const st=pillState(P,log,time,t,now);
     const H={ok:['✓','Pilule prise',`à ${log[t]}`],late:['!','Pas encore prise',`Prévue à ${time}. Un petit message peut aider.`],wait:['…','Pas encore l\'heure',`Prise prévue à ${time}`],pause:['–','Semaine d\'arrêt','Pas de comprimé aujourd\'hui'],off:['?','Plaquette non renseignée','']}[st];
     box.className='pv '+st;box.innerHTML=`<div class="bl"></div><h2></h2><p class="muted"></p>`;
     box.querySelector('.bl').textContent=H[0];box.querySelector('h2').textContent=H[1];box.querySelector('p').textContent=H[2];
-    let strip='';for(let k=6;k>=0;k--){const s=ymd(add(new Date(),-k)),Q=pillAt(pill,s);const cl=!Q||!Q.toTake?'p':log[s]?'y':k===0?'':'n';strip+=`<div><i class="${cl}"></i>${JOURS[pd(s).getDay()].slice(0,2)}</div>`}
+    let strip='';for(let k=6;k>=0;k--){const s=ymd(add(new Date(),-k)),Q=regAt(pill,s);const cl=!Q||!Q.toTake?'p':log[s]?'y':k===0?'':'n';strip+=`<div><i class="${cl}"></i>${JOURS[pd(s).getDay()].slice(0,2)}</div>`}
     $('#pvWeek').hidden=false;$('#pvWeek').innerHTML='<h3>7 derniers jours</h3><div class="strip">'+strip+'</div>';
   }else{box.className='pv';box.innerHTML='<div class="bl">–</div><h2>Pilule non partagée</h2><p class="muted"></p>';$('#pvWeek').hidden=true}
   const n=d.next;
   if(n&&n.date&&/^\d{4}-\d\d-\d\d$/.test(n.date)){const l=diff(t,n.date);$('#pvNext').hidden=false;
     $('#pvNext').innerHTML='<h3>Prochaines règles</h3><p style="margin:6px 0 0"></p>';
-    $('#pvNext p').textContent=(l>0?`Dans ${l} jour${l>1?'s':''}, `:l===0?'Prévues aujourd\'hui, ':'Prévues il y a '+(-l)+' j, ')+(n.lo&&n.hi&&n.lo!==n.hi&&n.mode==='nat'?`entre le ${fmt(n.lo)} et le ${fmt(n.hi)}`:`vers le ${fmt(n.date)}`)+'.';}
+    $('#pvNext p').textContent=(l>0?`Dans ${l} jour${l>1?'s':''}, `:l===0?'Prévues aujourd\'hui, ':n.mode==='pill'?'Attendues ':'Prévues il y a '+(-l)+' j, ')+(n.lo&&n.hi&&n.lo!==n.hi&&n.mode==='nat'?`entre le ${fmt(n.lo)} et le ${fmt(n.hi)}`:`vers le ${fmt(n.date)}`)+'.';}
   else $('#pvNext').hidden=true;
   const ago=Math.round((Date.now()-(+d.at||0))/60000);$('#pvUp').textContent=d.at?`Mis à jour ${ago<1?'à l\'instant':ago<60?'il y a '+ago+' min':'il y a '+Math.round(ago/60)+' h'}.`:'';
 }
