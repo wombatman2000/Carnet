@@ -120,15 +120,6 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
     <p class="small muted" id="rgMsg" role="status" style="margin:8px 0 0">Pour des règles qui ne sont pas finies, coche « Toujours en cours » : un jour s'ajoutera chaque jour.</p></div>
   <div class="card"><div class="stats" id="cst"></div><p class="muted small" id="crange" style="text-align:center;margin:12px 0 0"></p></div>
   <div class="card" id="learn"></div>
-  <div class="card"><details><summary>Comment les prévisions sont calculées</summary>
-    <p><b>Avec une pilule à pause</b> : les saignements arrivent en général 2 à 3 jours après le dernier comprimé actif (notices officielles). L'appli apprend ton jour habituel et leur durée, puis suit tes plaquettes, y compris celles commencées plus tard que prévu. Sans données, elle compte 4 jours de saignements pour une pilule 24+4 et 5 jours pour une 21+7 (Christin-Maitre et al., Human Reproduction, 2011). Il n'y a pas de fenêtre fertile à afficher.</p>
-    <p><b>Ne pas saigner pendant une pause</b> arrive à environ 3 à 9 femmes sur 100 avec une 21+7 et 8 à 16 avec une 24+4 (essai publié dans l'International Journal of Women's Health, 2015). Les notices demandent de vérifier l'absence de grossesse si des comprimés ont été mal pris, ou après deux pauses de suite sans saignement.</p>
-    <p><b>Sans pilule</b> : l'appli part de la durée moyenne des cycles (29,3 jours, Bull et al., npj Digital Medicine, 2019), puis se cale sur les tiens, les plus récents comptant davantage. Elle tient compte du fait qu'un début de règles a pu ne pas être noté, et recalcule la date chaque jour quand les règles tardent (méthode inspirée de Li, Urteaga et al., JAMIA, 2022). La fourchette est réglée pour contenir la vraie date environ 8 fois sur 10.</p>
-    <p><b>Après l'arrêt de la pilule</b>, les saignements sous pilule ne comptent plus comme des cycles. Une étude a mesuré des cycles plus longs jusqu'au 9<sup>e</sup> après l'arrêt (Gnoth et al., 2002) : la fourchette est donc élargie pendant cette période.</p>
-    <p><b>Fertilité</b> : on ne peut concevoir que pendant 6 jours, les 5 jours avant l'ovulation et le jour même, avec une probabilité qui passe d'environ 10 % cinq jours avant à environ 33 % le jour de l'ovulation (Wilcox et al., NEJM 1995). L'appli estime la date d'ovulation, avec sa marge d'erreur, puis calcule pour chaque jour une fertilité faible, moyenne ou élevée.</p>
-    <p><b>D'où vient la date d'ovulation</b> : par défaut, tes prochaines règles prévues moins ta phase après ovulation (12 à 13 jours en moyenne, plus stable que la première partie du cycle). Une grande étude a montré que la fenêtre fertile varie beaucoup d'un cycle à l'autre, même chez les femmes régulières (Wilcox et al., BMJ 2000) : le calendrier seul reste approximatif. Les signes notés dans le calendrier la rendent plus précise : la glaire « humide » ou « blanc d'œuf » annonce l'ovulation quelques jours avant, son dernier jour (le pic) tombe à un jour près de l'ovulation ; un test d'ovulation positif l'annonce pour le lendemain environ ; une température au réveil qui reste plus haute 3 jours de suite la confirme après coup.</p>
-    <p>C'est une estimation : elle ne sert jamais de contraception.</p>
-  </details></div>
 </div></section>
 
 <style>
@@ -250,7 +241,7 @@ details p{margin:8px 0 0;font-size:14px;color:var(--mut)}
     <p class="small" id="dMsg" role="status"></p>
     <button id="bDel" style="width:100%;color:var(--red);background:none">Tout effacer</button>
   </div>
-  <p class="muted small">Ce carnet ne remplace pas l'avis de ta sage-femme, ta kiné, ton médecin ou ta pharmacienne. En cas d'oubli de pilule, suis la notice de ta plaquette. Les prévisions sont des estimations et ne servent pas de contraception.</p>
+  <p class="muted small">Ne remplace pas l'avis d'un professionnel de santé. Les prévisions ne servent pas de contraception.</p>
   <div class="card"><h3>Je suis le compagnon</h3>
     <p class="muted" style="margin:6px 0 0">Sur ton propre téléphone : pour voir ce qu'elle choisit de partager.</p>
     <details><summary>Configurer le partage</summary>
@@ -600,9 +591,9 @@ function renderFore(c){
   const a=r0==null?[]:Object.keys(pat).filter(x=>pat[x].days.includes(r0));
   const b=r1==null?[]:Object.keys(pat).filter(x=>pat[x].days.includes(r1)&&!a.includes(x));
   let h='';
-  if(c.mode==='nat'&&c.ov)h+=`<p style="margin:0 0 6px"><b>Ovulation repérée vers le ${esc(fmt(c.ov.d))}</b> (${esc(c.ov.src)}) : la date des règles est affinée.</p>`;
+  if(c.mode==='nat'&&c.ov)h+=`<p style="margin:0 0 6px"><b>Ovulation repérée vers le ${esc(fmt(c.ov.d))}</b></p>`;
   if(c.mode==='nat'&&!c.wait&&c.last){const f=c.fToday,lv=f>=.15?'élevée':f>=.05?'moyenne':'faible';
-    h+=`<p style="margin:0 0 6px">Fertilité aujourd'hui : <b>${lv}</b>${c.fWin&&!c.ov?` · jours fertiles estimés du ${esc(fmt(c.fWin[0]))} au ${esc(fmt(c.fWin[1]))}`:''} <span class="muted small">(d'après ${esc(c.fSrc)})</span></p>`}
+    h+=`<p style="margin:0 0 6px">Fertilité aujourd'hui : <b>${lv}</b>${c.fWin&&!c.ov?` · jours fertiles du ${esc(fmt(c.fWin[0]))} au ${esc(fmt(c.fWin[1]))}`:''}</p>`}
   if(c.mode==='pill'&&c.missed)h+=`<p style="margin:0 0 6px;color:var(--red)"><b>${c.missed} comprimé${c.missed>1?'s':''} non coché${c.missed>1?'s':''}</b> dans cette plaquette. En cas d'oubli réel, suis la notice ; des saignements peuvent arriver plus tôt.</p>`;
   const nt=(x,w)=>`<p style="margin:0 0 6px"${w?'':' class="muted"'}>${x}</p>`;
   if(c.mode==='pill'&&c.dry>=2)h+=nt('<b>Aucun saignement noté sur les deux dernières pauses.</b> Si ce n\'est pas un oubli de saisie, assure-toi que tu n\'es pas enceinte avant de continuer (test, pharmacie ou sage-femme) : c\'est la consigne des notices.',1);
@@ -629,15 +620,14 @@ function renderLearn(c){
     row('Erreur moyenne passée',c.mae!=null?`± ${num(c.mae.toFixed(1))} j`:'après 3 cycles');
     if(c.skipped.length)row('Règles sans doute non notées',c.skipped.map(x=>x+' j').join(', '));
     row('Après l\'ovulation',c.lutN?`${c.luteal} j (mesuré sur ${c.lutN})`:'13 j (moyenne)');
-    if(c.ovEst&&!c.wait)row('Ovulation estimée',`${esc(fmt(c.ovEst))} <span class="muted" style="font-weight:400">(${esc(c.fSrc)})</span>`);
+    if(c.ovEst&&!c.wait)row('Ovulation estimée',esc(fmt(c.ovEst)));
     if(c.fWin&&!c.wait)row('Jours fertiles',`${esc(fmt(c.fWin[0]))} → ${esc(fmt(c.fWin[1]))}`);
-    if(c.fWin&&!c.wait&&!c.ov&&!c.fertHi.size)R.push('<p class="muted small" style="margin:8px 0 0">Avec le calendrier seul, la fertilité reste « moyenne » sur plusieurs jours, car l\'ovulation varie d\'un cycle à l\'autre. Noter la glaire, un test d\'ovulation ou la température au réveil (en touchant un jour) resserre la fenêtre et fait apparaître les jours les plus fertiles.</p>');
   }else row('Cycles notés','pas encore assez');
   row('Durée des règles',`${c.pavg} j`);
   const pat=symPat(c.starts);
   Object.entries(pat).forEach(([x,v])=>row(esc(x),v.days.length===1?relLab(v.days[0]):`${relLab(v.days[0])} → ${relLab(v.days[v.days.length-1])}`));
   const nC=c.mode==='pill'?c.offN:c.real.length,conf=nC>=6?'élevée':nC>=3?'moyenne':'faible';
-  $('#learn').innerHTML=`<h3>Ce que l'appli a appris</h3><p class="muted small" style="margin:4px 0 8px">Fiabilité ${conf} · J1 = premier jour des règles.</p>`+R.join('')+(nC<3?'<p class="muted small" style="margin:10px 0 0">Plus elle note de cycles (même passés, depuis le calendrier), plus les prévisions deviennent les siennes.</p>':'');
+  $('#learn').innerHTML=`<h3>Ce que l'appli a appris</h3><p class="muted small" style="margin:4px 0 8px">Fiabilité ${conf} · J1 = premier jour des règles.</p>`+R.join('');
 }
 /* Une prise : log[jour prévu]='HH:MM' ; jour[jour prévu]='AAAA-MM-JJ' si elle a été prise un autre jour ; du[jour prévu]=heure prévue
    ce jour-là ; oubli[jour prévu]=true si elle n'a jamais été prise. */
@@ -762,7 +752,7 @@ function renderCal(){
     ?`<div><b>28</b><span>jours par plaquette</span></div><div><b>${c.pavg}</b><span>jours de règles</span></div><div><b>${esc(nx)}</b><span>prochains saignements</span></div>`
     :`<div><b>${c.avg}</b><span>jours de cycle${c.lens.length?'':+S.set.cycleLen===28?' (moyenne)':' (réglage)'}</span></div><div><b>${c.pavg}</b><span>jours de règles</span></div><div><b>${esc(nx)}</b><span>prochaines règles</span></div>`;
   renderLearn(c);
-  $('#crange').textContent=c.mode==='nat'?(c.wait?'Note tes prochaines règles : la prévision repartira de là.':c.last?`Environ 8 chances sur 10 entre le ${fmt(c.lo)} et le ${fmt(c.hi)}${c.ov?', affinée par l\'ovulation repérée':c.lens.length?`, d'après ${c.lens.length} cycle${c.lens.length>1?'s':''} noté${c.lens.length>1?'s':''}`:', d\'après la moyenne des femmes : note au moins deux débuts de règles pour une prévision personnelle'}.`:'Note le début de tes règles pour avoir une prévision.'):c.mode==='pill'?(c.lo!==c.hi?`Fourchette probable : du ${fmt(c.lo)} au ${fmt(c.hi)}, calée sur ta plaquette.`:'Prévision calée sur ta plaquette et tes saignements passés.')+' Pas de fenêtre fertile affichée : la pilule bloque l\'ovulation.':c.mode==='cont'?'En prise continue, les saignements ne sont pas prévisibles : note-les quand ils arrivent. Pas de fenêtre fertile affichée : la pilule bloque l\'ovulation.':'';
+  $('#crange').textContent=c.mode==='nat'?(c.wait?'Note tes prochaines règles pour relancer la prévision.':c.last?`Prochaines règles entre le ${fmt(c.lo)} et le ${fmt(c.hi)}.`:'Note le début de tes règles pour avoir une prévision.'):c.mode==='pill'?(c.lo&&c.hi?`Prochains saignements entre le ${fmt(c.lo)} et le ${fmt(c.hi)}.`:''):c.mode==='cont'?'Note les saignements quand ils arrivent.':'';
 }
 $('#rgGo').onclick=()=>{
   const a=$('#rgA').value,t=today(),m=$('#rgMsg');
